@@ -13,20 +13,20 @@ export const PRILIKE_S_PRIJAVOM_U_MEDJUVREMENU = new Set([
 export const MOCK_ORGANIZATOR_ID = "8b0e0f3e-6a3f-4c1e-9a52-1f6f6c2d7a10";
 
 export const mockOpportunityTypes: OpportunityType[] = [
-  { sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000001", naziv_vrste: "Natječaj", aktivno: true },
-  { sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000002", naziv_vrste: "Izložba", aktivno: true },
-  { sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000003", naziv_vrste: "Radionica", aktivno: true },
-  { sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000004", naziv_vrste: "Umjetnička rezidencija", aktivno: true },
-  { sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000005", naziv_vrste: "Festival", aktivno: true },
-  { sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000006", naziv_vrste: "Stipendija", aktivno: true },
+  { sifra_vrste: "b84be1f6-ebbe-424c-b0e1-904af98a3c4c", naziv_vrste: "Natječaj", aktivno: true },
+  { sifra_vrste: "b2fb2d85-b837-4ccc-9b65-a11aec7da37f", naziv_vrste: "Izložba", aktivno: true },
+  { sifra_vrste: "439533d8-05b8-45f0-aa1c-ceb26838a6df", naziv_vrste: "Radionica", aktivno: true },
+  { sifra_vrste: "3df57f1c-4bb0-4bf7-81b2-98a48af43e6f", naziv_vrste: "Umjetnička rezidencija", aktivno: true },
+  { sifra_vrste: "1c3cae13-467a-47b1-bc6f-722bb752f37e", naziv_vrste: "Festival", aktivno: true },
+  { sifra_vrste: "ac47624a-c3c5-4b5e-bf13-7f30003734dd", naziv_vrste: "Stipendija", aktivno: true },
 ];
 
 export const mockOpportunities: Opportunity[] = [
   {
     id: "5d1c2f00-0000-4000-8000-000000000001",
     organizator_id: MOCK_ORGANIZATOR_ID,
-    sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000001",
-    sifra_podrucja: "ee573906-cfa7-4c05-8200-cf79a0e806b7",
+    sifra_vrste: "b84be1f6-ebbe-424c-b0e1-904af98a3c4c",
+    sifra_podrucja: "3aa0453d-6c01-48f8-a955-cf12b4d2f1f4",
     naziv: "Natječaj za mlade umjetnike",
     markdown_opis:
       "## O natječaju\n\nPozivamo mlade umjetnike na sudjelovanje.\n\n- Prijava je obavezna.\n- Potrebno je poslati portfolio.",
@@ -47,8 +47,8 @@ export const mockOpportunities: Opportunity[] = [
   {
     id: "5d1c2f00-0000-4000-8000-000000000002",
     organizator_id: MOCK_ORGANIZATOR_ID,
-    sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000002",
-    sifra_podrucja: "0544f8e7-337d-4120-8118-20f279186f14",
+    sifra_vrste: "b2fb2d85-b837-4ccc-9b65-a11aec7da37f",
+    sifra_podrucja: "a2c9d4f0-162c-4e0e-8308-a89c99df109c",
     naziv: "Grupna izložba suvremene umjetnosti",
     markdown_opis:
       "## Poziv za sudjelovanje\n\nPrijave su otvorene za sve zainteresirane umjetnike.",
@@ -77,8 +77,8 @@ export const mockOpportunities: Opportunity[] = [
   {
     id: "5d1c2f00-0000-4000-8000-000000000003",
     organizator_id: MOCK_ORGANIZATOR_ID,
-    sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000003",
-    sifra_podrucja: "2f0697b9-2bc9-4ce5-9d54-266273a5d6c5",
+    sifra_vrste: "439533d8-05b8-45f0-aa1c-ceb26838a6df",
+    sifra_podrucja: "cfa6d5a2-06ec-4b66-ba5d-2e5e72385790",
     naziv: "Likovna radionica",
     markdown_opis: "Radionica je namijenjena početnicima.",
     prijave_do: "2026-11-30T23:59:00+01:00",
@@ -98,8 +98,8 @@ export const mockOpportunities: Opportunity[] = [
   {
     id: "5d1c2f00-0000-4000-8000-000000000004",
     organizator_id: MOCK_ORGANIZATOR_ID,
-    sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000004",
-    sifra_podrucja: "01d86df0-64ca-43e0-b47c-2e3ac4977e70",
+    sifra_vrste: "3df57f1c-4bb0-4bf7-81b2-98a48af43e6f",
+    sifra_podrucja: "821a5bdb-e81e-4f3b-ab26-fb82e4d5c756",
     naziv: "Umjetnička rezidencija",
     markdown_opis:
       "## Program rezidencije\n\nDetalji programa bit će objavljeni uskoro.",
@@ -120,8 +120,8 @@ export const mockOpportunities: Opportunity[] = [
   {
     id: "5d1c2f00-0000-4000-8000-000000000005",
     organizator_id: MOCK_ORGANIZATOR_ID,
-    sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000005",
-    sifra_podrucja: "2cb60caf-ff98-496c-a8d0-7ac05d3fafcd",
+    sifra_vrste: "1c3cae13-467a-47b1-bc6f-722bb752f37e",
+    sifra_podrucja: "3fc50807-7f58-4c45-bdc5-e82d28c3f411",
     naziv: "Završeni umjetnički projekt",
     markdown_opis: "Projekt je uspješno završen.",
     prijave_do: "2026-08-01T23:59:00+02:00",
@@ -147,10 +147,32 @@ export const mockOpportunities: Opportunity[] = [
     broj_prijava: 2,
   },
   {
+    id: "5d1c2f00-0000-4000-8000-000000000007",
+    organizator_id: MOCK_ORGANIZATOR_ID,
+    sifra_vrste: "1c3cae13-467a-47b1-bc6f-722bb752f37e",
+    sifra_podrucja: "a2c9d4f0-162c-4e0e-8308-a89c99df109c",
+    naziv: "Festival ulične umjetnosti",
+    markdown_opis:
+      "Prijave su zatvorene i stiglo je nekoliko prijava, pa se može započeti odabir.",
+    prijave_do: "2026-11-25T23:59:00+01:00",
+    pocetak_dogadanja: "2027-04-10T10:00:00+02:00",
+    zavrsetak_dogadanja: "2027-04-12T22:00:00+02:00",
+    mjesto: null,
+    adresa: null,
+    geo_sirina: null,
+    geo_duzina: null,
+    status: "prijave_zatvorene",
+    trenutak_izrade: "2026-10-01T10:00:00+02:00",
+    trenutak_objave: "2026-10-02T10:00:00+02:00",
+    uklonjeno_zbog: null,
+    datoteke: [],
+    broj_prijava: 4,
+  },
+  {
     id: "5d1c2f00-0000-4000-8000-000000000006",
     organizator_id: MOCK_ORGANIZATOR_ID,
-    sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000006",
-    sifra_podrucja: "ee573906-cfa7-4c05-8200-cf79a0e806b7",
+    sifra_vrste: "ac47624a-c3c5-4b5e-bf13-7f30003734dd",
+    sifra_podrucja: "3aa0453d-6c01-48f8-a955-cf12b4d2f1f4",
     naziv: "Stipendija za ilustratore (prijava stiže pri brisanju)",
     markdown_opis:
       "Prilika se prikazuje bez prijava, ali pri brisanju poslužitelj javlja da je u međuvremenu stigla prijava (409).",

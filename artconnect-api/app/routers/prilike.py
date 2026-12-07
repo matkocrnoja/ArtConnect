@@ -131,7 +131,7 @@ def stvori_priliku(
 
 
 # Spremanje izmjena: kao /create, uz "removedFileIds" (id-evi privitaka za uklanjanje).
-# Odbija se s 409 ako su prijave zatvorene.
+# Dopušteno samo u statusima priprema i otvoreno_za_prijave; inače 409.
 @router.put("/update/{prilika_id}", response_model=Prilika)
 def uredi_priliku(
     prilika_id: uuid.UUID,
@@ -170,7 +170,8 @@ def objavi_priliku(
     nije_implementirano()
 
 
-# Početak odabira: prijave_zatvorene -> u_procesu_odabira. 409 iz drugih statusa.
+# Početak odabira: prijave_zatvorene -> u_procesu_odabira.
+# 409 iz drugih statusa i ako prilika nema nijednu prijavu (takva se može samo obrisati).
 @router.post("/zapocni-odabir/{prilika_id}", response_model=Prilika)
 def zapocni_odabir(
     prilika_id: uuid.UUID,

@@ -6,6 +6,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import HeaderTabs from "../../Komponente/HeaderTabs/HeaderTabs";
 import { getOpportunity } from "../../api/opportunities";
 import type { Opportunity } from "../../api/types";
+import { razlogZabraneUredivanja } from "../../api/pravilaPrilika";
 import { showError } from "../../KorisnickeNotifikacije/KorisnickeNotifikacije";
 import OpportunityForm from "../../Komponente/Prilike/PrilikaForma";
 
@@ -72,12 +73,9 @@ export default function UrediPriliku() {
             Natrag na moje prilike
           </Button>
         </Stack>
-      ) : prilika.status === "prijave_zatvorene" ? (
+      ) : razlogZabraneUredivanja(prilika.status) ? (
         <Stack p="xl" align="center">
-          <Text>
-            Prijave su zatvorene, pa se prilika više ne može uređivati. Na
-            stranici "Moje prilike" možeš započeti odabir.
-          </Text>
+          <Text>{razlogZabraneUredivanja(prilika.status)}</Text>
           <Button onClick={() => navigate("/moje-prilike")}>
             Natrag na moje prilike
           </Button>

@@ -10,6 +10,7 @@ import type {
   OpportunityFile,
   OpportunityInput,
 } from "../api/types";
+import { razlogZabraneUredivanja } from "../api/pravilaPrilika";
 
 const API_URL = import.meta.env.DEV ? "http://localhost:8000" : "/api";
 
@@ -161,6 +162,13 @@ export const handlers = [
       );
     }
 
+    if (opportunity.broj_prijava === 0) {
+      return HttpResponse.json(
+        { message: "Prilika nema nijednu prijavu, pa se odabir ne može započeti." },
+        { status: 409 },
+      );
+    }
+
     opportunity.status = "u_procesu_odabira";
 
     return HttpResponse.json(opportunity);
@@ -181,11 +189,12 @@ export const handlers = [
       );
     }
 
-    if (mockOpportunities[opportunityIndex].status === "prijave_zatvorene") {
-      return HttpResponse.json(
-        { message: "Prilika se ne može uređivati dok su prijave zatvorene." },
-        { status: 409 },
-      );
+    const zabrana = razlogZabraneUredivanja(
+      mockOpportunities[opportunityIndex].status,
+    );
+
+    if (zabrana) {
+      return HttpResponse.json({ message: zabrana }, { status: 409 });
     }
 
     const formData = await request.formData();

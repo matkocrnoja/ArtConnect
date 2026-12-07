@@ -44,6 +44,7 @@ import {
 } from "../../maps/geocode";
 import MarkdownView from "./MarkdownView";
 import LocationMap from "./LocationMap";
+import GumbSObjasnjenjem from "../GumbSObjasnjenjem";
 
 import {
   showError,
@@ -396,27 +397,24 @@ export default function OpportunityForm({
       ? lokacija ?? spremljeneKoordinate
       : null;
 
-  const rokJeZakljucan =
-    mode === "edit" &&
-    opportunity &&
-    (opportunity.status === "u_procesu_odabira" ||
-      opportunity.status === "zavrseno");
-
-  // Prilika sa zatvorenim prijavama ne uređuje se (vidi UrediPriliku), pa se rok
-  // produžuje samo dok su prijave otvorene.
+  // Formular se otvara samo u statusima priprema i otvoreno_za_prijave
+  // (vidi razlogZabraneUredivanja); dok su prijave otvorene, rok se može samo produžiti.
   const rokJeZaProduzenje =
     mode === "edit" &&
     opportunity &&
     opportunity.status === "otvoreno_za_prijave";
 
-  const opisRoka = rokJeZaProduzenje
-    ? "Rok se može samo produžiti."
-    : rokJeZakljucan
-      ? "Rok se ne može mijenjati u ovom statusu."
-      : undefined;
+  const opisRoka = rokJeZaProduzenje ? "Rok se može samo produžiti." : undefined;
 
-  const mozeSeObjaviti =
-    mode === "edit" && opportunity?.status === "priprema";
+  // null = prilika se može objaviti; inače razlog za onemogućen gumb "Objavi".
+  const razlogZaObjavu: string | null =
+    mode === "create" || !opportunity
+      ? "Priliku možeš objaviti nakon što je stvoriš."
+      : opportunity.status !== "priprema"
+        ? "Prilika je već objavljena."
+        : ucitavanje
+          ? "Učitavanje..."
+          : null;
 
   // objavi = true: nakon spremanja promjena prilika se objavljuje
   // (priprema -> otvoreno_za_prijave).
@@ -660,7 +658,6 @@ export default function OpportunityForm({
               valueFormat="DD.MM.YYYY. HH:mm"
               clearable
               required
-              disabled={Boolean(rokJeZakljucan)}
               description={opisRoka}
               minDate={
                 rokJeZaProduzenje && opportunity
@@ -857,17 +854,14 @@ export default function OpportunityForm({
                 {mode === "create" ? "Stvori priliku" : "Spremi promjene"}
               </Button>
 
-              {mozeSeObjaviti && (
-                <Button
-                  type="button"
-                  color="green"
-                  loading={spremanje}
-                  disabled={ucitavanje}
-                  onClick={potvrdiObjavu}
-                >
-                  Objavi
-                </Button>
-              )}
+              <GumbSObjasnjenjem
+                color="green"
+                loading={spremanje}
+                razlogOnemogucenja={razlogZaObjavu}
+                onClick={potvrdiObjavu}
+              >
+                Objavi
+              </GumbSObjasnjenjem>
             </Group>
           </Stack>
         </form>

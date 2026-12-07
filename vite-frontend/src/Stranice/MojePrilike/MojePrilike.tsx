@@ -10,7 +10,6 @@ import {
   Stack,
   Text,
   Title,
-  Tooltip,
 } from "@mantine/core";
 import { modals } from "@mantine/modals";
 import { useNavigate } from "react-router-dom";
@@ -34,6 +33,8 @@ import {
 } from "../../KorisnickeNotifikacije/KorisnickeNotifikacije";
 import HeaderTabs from "../../Komponente/HeaderTabs/HeaderTabs";
 import MockPrekidac from "../../Komponente/MockPrekidac";
+import GumbSObjasnjenjem from "../../Komponente/GumbSObjasnjenjem";
+import { razlogZabraneUredivanja } from "../../api/pravilaPrilika";
 
 const statusi: Record<OpportunityStatus, { label: string; color: string }> = {
   priprema: { label: "Priprema", color: "gray" },
@@ -53,6 +54,41 @@ function brojPrijava(broj: number): string {
     return `${broj} prijave`;
   }
   return `${broj} prijava`;
+}
+
+// "Galerija Klovićevi dvori, Jezuitski trg 4, 10000 Zagreb", ili null ako lokacije nema.
+function lokacija(prilika: Opportunity): string | null {
+  const dijelovi = [prilika.mjesto, prilika.adresa].filter(Boolean);
+  return dijelovi.length > 0 ? dijelovi.join(", ") : null;
+}
+
+// Razlozi zbog kojih je gumb na kartici onemogućen (null = gumb je dostupan).
+
+function razlogZaUredivanje(prilika: Opportunity): string | null {
+  return razlogZabraneUredivanja(prilika.status);
+}
+
+function razlogZaBrisanje(prilika: Opportunity): string | null {
+  return prilika.broj_prijava > 0
+    ? `Prilika ima ${brojPrijava(prilika.broj_prijava)} i ne može se obrisati.`
+    : null;
+}
+
+function razlogZaPocetakOdabira(prilika: Opportunity): string | null {
+  switch (prilika.status) {
+    case "prijave_zatvorene":
+      return prilika.broj_prijava === 0
+        ? "Prilika nema nijednu prijavu, pa se odabir ne može započeti. Možeš je obrisati."
+        : null;
+    case "priprema":
+      return "Prilika još nije objavljena. Odabir se može započeti kad se prijave zatvore.";
+    case "otvoreno_za_prijave":
+      return `Prijave su otvorene do ${formatirajDatum(prilika.prijave_do)}. Odabir se može započeti kad se zatvore.`;
+    case "u_procesu_odabira":
+      return "Odabir je već započeo.";
+    case "zavrseno":
+      return "Odabir je završen.";
+  }
 }
 
 function formatirajDatum(datum: string): string {
@@ -249,16 +285,30 @@ export default function MojePrilike() {
               const status = statusi[prilika.status];
 
               return (
-                <Card key={prilika.id} withBorder padding="lg">
-                  <Stack gap="sm">
-                    <Group justify="space-between" align="flex-start">
-                      <Badge color={status.color}>{status.label}</Badge>
-                      <Text size="xs" c="dimmed">
+                // Kartice su iste visine: Card i Stack zauzimaju cijelu visinu ćelije,
+                // svi retci se uvijek prikazuju ("/" ako podatka nema), tekst duljine
+                // ovisne o sadržaju ima fiksan broj redaka, a gumbi su na dnu (mt="auto").
+                <Card key={prilika.id} withBorder padding="lg" h="100%">
+                  <Stack gap="sm" h="100%">
+                    <Group justify="space-between" align="flex-start" wrap="nowrap">
+                      <Badge color={status.color} style={{ flexShrink: 0 }}>
+                        {status.label}
+                      </Badge>
+                      <Text size="xs" c="dimmed" truncate="end" style={{ minWidth: 0 }}>
                         ID: {prilika.id}
                       </Text>
                     </Group>
 
-                    <Title order={3}>
+                    <Title
+                      order={3}
+                      lineClamp={2}
+                      title={prilika.naziv}
+                      style={{
+                        // uvijek visina dva retka, i kad je naslov kratak
+                        minHeight:
+                          "calc(2 * var(--mantine-h3-line-height) * var(--mantine-h3-font-size))",
+                      }}
+                    >
                       <Anchor
                         component="button"
                         type="button"
@@ -288,76 +338,49 @@ export default function MojePrilike() {
                       {formatirajDatum(prilika.pocetak_dogadanja)}
                     </Text>
 
-                    {prilika.zavrsetak_dogadanja && (
-                      <Text size="sm">
-                        <strong>Završetak događanja:</strong>{" "}
-                        {formatirajDatum(prilika.zavrsetak_dogadanja)}
-                      </Text>
-                    )}
+                    <Text size="sm">
+                      <strong>Završetak događanja:</strong>{" "}
+                      {prilika.zavrsetak_dogadanja
+                        ? formatirajDatum(prilika.zavrsetak_dogadanja)
+                        : "/"}
+                    </Text>
+
+                    <Text size="sm" lineClamp={1} title={lokacija(prilika) ?? undefined}>
+                      <strong>Lokacija:</strong> {lokacija(prilika) ?? "/"}
+                    </Text>
 
                     <Text size="sm">
                       Broj prijava: <strong>{prilika.broj_prijava}</strong>
                     </Text>
 
-                    <Group grow mt="sm">
-                      <Tooltip
-                        label="Prijave su zatvorene, pa se prilika više ne može uređivati."
-                        disabled={prilika.status !== "prijave_zatvorene"}
-                        multiline
-                        w={220}
+                    <Group grow mt="auto">
+                      <GumbSObjasnjenjem
+                        variant="light"
+                        razlogOnemogucenja={razlogZaUredivanje(prilika)}
+                        onClick={() =>
+                          navigate(`/moje-prilike/${prilika.id}/uredi`)
+                        }
                       >
-                        <Button
-                          variant="light"
-                          data-disabled={
-                            prilika.status === "prijave_zatvorene" || undefined
-                          }
-                          aria-disabled={prilika.status === "prijave_zatvorene"}
-                          onClick={(event) => {
-                            if (prilika.status === "prijave_zatvorene") {
-                              event.preventDefault();
-                              return;
-                            }
-                            navigate(`/moje-prilike/${prilika.id}/uredi`);
-                          }}
-                        >
-                          Uredi
-                        </Button>
-                      </Tooltip>
+                        Uredi
+                      </GumbSObjasnjenjem>
 
-                      {/* Onemogućeni gumb ne okida mouse evente, pa se za Tooltip
-                          koristi data-disabled uz blokiran onClick. */}
-                      <Tooltip
-                        label={`Prilika ima ${brojPrijava(prilika.broj_prijava)} i ne može se obrisati.`}
-                        disabled={prilika.broj_prijava === 0}
-                        multiline
-                        w={220}
+                      <GumbSObjasnjenjem
+                        color="red"
+                        variant="light"
+                        razlogOnemogucenja={razlogZaBrisanje(prilika)}
+                        onClick={() => obrisiPriliku(prilika)}
                       >
-                        <Button
-                          color="red"
-                          variant="light"
-                          data-disabled={prilika.broj_prijava > 0 || undefined}
-                          aria-disabled={prilika.broj_prijava > 0}
-                          onClick={(event) => {
-                            if (prilika.broj_prijava > 0) {
-                              event.preventDefault();
-                              return;
-                            }
-                            obrisiPriliku(prilika);
-                          }}
-                        >
-                          Obriši
-                        </Button>
-                      </Tooltip>
+                        Obriši
+                      </GumbSObjasnjenjem>
                     </Group>
 
-                    {prilika.status === "prijave_zatvorene" && (
-                      <Button
-                        fullWidth
-                        onClick={() => zapocniOdabir(prilika)}
-                      >
-                        Započni odabir
-                      </Button>
-                    )}
+                    <GumbSObjasnjenjem
+                      fullWidth
+                      razlogOnemogucenja={razlogZaPocetakOdabira(prilika)}
+                      onClick={() => zapocniOdabir(prilika)}
+                    >
+                      Započni odabir
+                    </GumbSObjasnjenjem>
                   </Stack>
                 </Card>
               );
