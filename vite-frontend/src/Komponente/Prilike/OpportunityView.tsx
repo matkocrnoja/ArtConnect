@@ -1,4 +1,4 @@
-import { Anchor, Badge, Card, Container, Group, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Badge, Card, Container, Stack, Text, Title } from "@mantine/core";
 import type {
   ArtArea,
   Opportunity,

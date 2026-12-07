@@ -34,7 +34,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
     try {
       errorData = await response.json();
-    } catch {}
+    } catch {
+      // tijelo nije JSON; koristi se zadana poruka ispod
+    }
 
     throw new OpportunityApiError(
       errorData.message ?? `Server error (${response.status}).`,
@@ -51,8 +53,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+// GET /prilike
 export async function getMyOpportunities(): Promise<Opportunity[]> {
-  const response = await req_priv("/me/prilike");
+  const response = await req_priv("/prilike");
   return handleResponse<Opportunity[]>(response);
 }
 
@@ -62,12 +65,13 @@ export async function getOpportunity(id: string): Promise<Opportunity> {
   return handleResponse<Opportunity>(response);
 }
 
-// GET /vrste-prilika
+// GET /prilike/vrste-prilika
 export async function getOpportunityTypes(): Promise<OpportunityType[]> {
-  const response = await req("/vrste-prilika");
+  const response = await req("/prilike/vrste-prilika");
   return handleResponse<OpportunityType[]>(response);
 }
 
+// GET /podrucja
 export async function getArtAreas(): Promise<ArtArea[]> {
   const response = await req("/podrucja");
   return handleResponse<ArtArea[]>(response);
@@ -93,11 +97,12 @@ function createFormData(
   return formData;
 }
 
+// POST /prilike/create
 export async function createOpportunity(
   data: OpportunityInput,
   files: File[] = [],
 ): Promise<Opportunity> {
-  const response = await req_priv("/me/prilike", {
+  const response = await req_priv("/prilike/create", {
     method: "POST",
     body: createFormData(data, files),
   });
@@ -105,13 +110,14 @@ export async function createOpportunity(
   return handleResponse<Opportunity>(response);
 }
 
+// PUT /prilike/update/{id}
 export async function updateOpportunity(
   id: string,
   data: OpportunityInput,
   files: File[] = [],
   removedFileIds: string[] = [],
 ): Promise<Opportunity> {
-  const response = await req_priv(`/me/prilike/${encodeURIComponent(id)}`, {
+  const response = await req_priv(`/prilike/update/${encodeURIComponent(id)}`, {
     method: "PUT",
     body: createFormData(data, files, removedFileIds),
   });
@@ -119,8 +125,9 @@ export async function updateOpportunity(
   return handleResponse<Opportunity>(response);
 }
 
+// DELETE /prilike/update/{id} (namjerno ista putanja kao PUT)
 export async function deleteOpportunity(id: string): Promise<void> {
-  const response = await req_priv(`/me/prilike/${encodeURIComponent(id)}`, {
+  const response = await req_priv(`/prilike/update/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
 

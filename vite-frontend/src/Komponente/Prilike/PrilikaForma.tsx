@@ -225,7 +225,7 @@ export default function OpportunityForm({
 
   const ukupanBrojPrivitaka = postojeciPrivitci.length + datoteke.length;
 
-  const maksimalanBroj = postavkeMedia?.max_privitaka_po_prilici ?? 0;
+  const maksimalanBroj = postavkeMedia?.max_br_privitaka ?? 0;
 
   function dodajDatoteke(noveDatoteke: File[] | null) {
     if (!noveDatoteke || !postavkeMedia) return;

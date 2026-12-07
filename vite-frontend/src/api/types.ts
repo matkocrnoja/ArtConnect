@@ -52,8 +52,9 @@ export type OpportunityFile = {
   id: string;
   fileName: string;
   mimeType: string; // dopušteni tipovi dolaze iz usePostavkeMedia()
-  max_br_privitaka: number;
-}
+  sizeBytes: number;
+  url: string;
+};
 
 // Ime izvorne datoteke se ne pohranjuje; datoteku identificira id (S3 ključ),
 // a veličinu backend čita iz S3 (0 ako S3 trenutno nije dostupan).

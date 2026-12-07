@@ -20,11 +20,7 @@ export default function PrilikaDetalji() {
   const [greska, setGreska] = useState("");
 
   useEffect(() => {
-    if (!id) {
-      setGreska("Prilika nije pronađena.");
-      setUcitavanje(false);
-      return;
-    }
+    if (!id) return; // prikazuje se greška ispod, bez dohvaćanja
 
     async function ucitaj() {
       try {
@@ -49,6 +45,14 @@ export default function PrilikaDetalji() {
 
     ucitaj();
   }, [id]);
+
+  if (!id) {
+    return (
+      <Alert color="red" m="lg">
+        Prilika nije pronađena.
+      </Alert>
+    );
+  }
 
   if (ucitavanje) {
     return (

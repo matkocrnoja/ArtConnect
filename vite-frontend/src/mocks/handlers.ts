@@ -8,11 +8,19 @@ function createId() {
   return crypto.randomUUID();
 }
 
+// Redoslijed je bitan: MSW koristi prvi handler koji odgovara, pa statične putanje
+// (/prilike/vrste-prilika) moraju biti prije /prilike/:id.
 export const handlers = [
-  // GET /me/prilike
-  http.get(`${API_URL}/me/prilike`, async () => {
+  // GET /prilike
+  http.get(`${API_URL}/prilike`, async () => {
     await delay(500);
     return HttpResponse.json(mockOpportunities);
+  }),
+
+  // GET /prilike/vrste-prilika (mora biti prije GET /prilike/:id)
+  http.get(`${API_URL}/prilike/vrste-prilika`, async () => {
+    await delay(300);
+    return HttpResponse.json(mockOpportunityTypes);
   }),
 
   // GET /prilike/:id
@@ -31,14 +39,8 @@ export const handlers = [
     return HttpResponse.json(opportunity);
   }),
 
-  // GET /vrste-prilika
-  http.get(`${API_URL}/vrste-prilika`, async () => {
-    await delay(300);
-    return HttpResponse.json(mockOpportunityTypes);
-  }),
-
-  // POST /me/prilike
-  http.post(`${API_URL}/me/prilike`, async ({ request }) => {
+  // POST /prilike/create
+  http.post(`${API_URL}/prilike/create`, async ({ request }) => {
     await delay(500);
 
     const formData = await request.formData();
@@ -87,8 +89,8 @@ export const handlers = [
     return HttpResponse.json(newOpportunity, { status: 201 });
   }),
 
-  // PUT /me/prilike/:id
-  http.put(`${API_URL}/me/prilike/:id`, async ({ params, request }) => {
+  // PUT /prilike/update/:id
+  http.put(`${API_URL}/prilike/update/:id`, async ({ params, request }) => {
     await delay(500);
 
     const opportunityIndex = mockOpportunities.findIndex(
@@ -154,8 +156,8 @@ export const handlers = [
     return HttpResponse.json(updatedOpportunity);
   }),
 
-  // DELETE /me/prilike/:id
-  http.delete(`${API_URL}/me/prilike/:id`, async ({ params }) => {
+  // DELETE /prilike/update/:id (namjerno ista putanja kao PUT)
+  http.delete(`${API_URL}/prilike/update/:id`, async ({ params }) => {
     await delay(500);
 
     const opportunityIndex = mockOpportunities.findIndex(
