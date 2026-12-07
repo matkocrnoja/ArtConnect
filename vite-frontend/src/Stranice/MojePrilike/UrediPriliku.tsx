@@ -72,6 +72,16 @@ export default function UrediPriliku() {
             Natrag na moje prilike
           </Button>
         </Stack>
+      ) : prilika.status === "prijave_zatvorene" ? (
+        <Stack p="xl" align="center">
+          <Text>
+            Prijave su zatvorene, pa se prilika više ne može uređivati. Na
+            stranici "Moje prilike" možeš započeti odabir.
+          </Text>
+          <Button onClick={() => navigate("/moje-prilike")}>
+            Natrag na moje prilike
+          </Button>
+        </Stack>
       ) : (
         <OpportunityForm
           mode="edit"

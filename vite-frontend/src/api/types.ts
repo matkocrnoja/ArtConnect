@@ -84,7 +84,9 @@ export type Opportunity = {
   pocetak_dogadanja: string; // >= prijave_do
   zavrsetak_dogadanja: string | null; // NULL ili >= pocetak_dogadanja
   mjesto: string | null;
-  adresa: string | null;
+  adresa: string | null; // formatirana adresa iz geokodera
+  geo_sirina: number | null; // lat; NULL zajedno s geo_duzina, a postoji samo uz adresu
+  geo_duzina: number | null; // lng
   status: OpportunityStatus;
   trenutak_izrade: string;
   trenutak_objave: string | null;
@@ -106,6 +108,8 @@ export type OpportunityInput = Pick<
   | "zavrsetak_dogadanja"
   | "mjesto"
   | "adresa"
+  | "geo_sirina"
+  | "geo_duzina"
 >;
 
 export type ArtArea = {

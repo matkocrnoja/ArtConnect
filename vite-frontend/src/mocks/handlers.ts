@@ -1,6 +1,7 @@
 import { http, HttpResponse, delay } from "msw";
 import {
   MOCK_ORGANIZATOR_ID,
+  PRILIKE_S_PRIJAVOM_U_MEDJUVREMENU,
   mockOpportunities,
   mockOpportunityTypes,
 } from "./data";
@@ -107,6 +108,64 @@ export const handlers = [
     return HttpResponse.json(newOpportunity, { status: 201 });
   }),
 
+  // POST /prilike/objavi/:id (priprema -> otvoreno_za_prijave)
+  http.post(`${API_URL}/prilike/objavi/:id`, async ({ params }) => {
+    await delay(500);
+
+    const opportunity = mockOpportunities.find((item) => item.id === params.id);
+
+    if (!opportunity) {
+      return HttpResponse.json(
+        { message: "Prilika nije pronađena." },
+        { status: 404 },
+      );
+    }
+
+    if (opportunity.status !== "priprema") {
+      return HttpResponse.json(
+        { message: "Objaviti se može samo prilika u pripremi." },
+        { status: 409 },
+      );
+    }
+
+    if (new Date(opportunity.prijave_do) <= new Date()) {
+      return HttpResponse.json(
+        { message: "Rok prijave mora biti u budućnosti da bi se prilika objavila." },
+        { status: 400 },
+      );
+    }
+
+    opportunity.status = "otvoreno_za_prijave";
+    opportunity.trenutak_objave = new Date().toISOString();
+
+    return HttpResponse.json(opportunity);
+  }),
+
+  // POST /prilike/zapocni-odabir/:id (prijave_zatvorene -> u_procesu_odabira)
+  http.post(`${API_URL}/prilike/zapocni-odabir/:id`, async ({ params }) => {
+    await delay(500);
+
+    const opportunity = mockOpportunities.find((item) => item.id === params.id);
+
+    if (!opportunity) {
+      return HttpResponse.json(
+        { message: "Prilika nije pronađena." },
+        { status: 404 },
+      );
+    }
+
+    if (opportunity.status !== "prijave_zatvorene") {
+      return HttpResponse.json(
+        { message: "Odabir se može započeti samo kad su prijave zatvorene." },
+        { status: 409 },
+      );
+    }
+
+    opportunity.status = "u_procesu_odabira";
+
+    return HttpResponse.json(opportunity);
+  }),
+
   // PUT /prilike/update/:id
   http.put(`${API_URL}/prilike/update/:id`, async ({ params, request }) => {
     await delay(500);
@@ -119,6 +178,13 @@ export const handlers = [
       return HttpResponse.json(
         { message: "Prilika nije pronađena." },
         { status: 404 },
+      );
+    }
+
+    if (mockOpportunities[opportunityIndex].status === "prijave_zatvorene") {
+      return HttpResponse.json(
+        { message: "Prilika se ne može uređivati dok su prijave zatvorene." },
+        { status: 409 },
       );
     }
 
@@ -185,6 +251,12 @@ export const handlers = [
     }
 
     const opportunity = mockOpportunities[opportunityIndex];
+
+    // Simulacija prijave koja je stigla dok je stranica bila otvorena.
+    if (PRILIKE_S_PRIJAVOM_U_MEDJUVREMENU.has(opportunity.id)) {
+      PRILIKE_S_PRIJAVOM_U_MEDJUVREMENU.delete(opportunity.id);
+      opportunity.broj_prijava += 1;
+    }
 
     if (opportunity.broj_prijava > 0) {
       return HttpResponse.json(

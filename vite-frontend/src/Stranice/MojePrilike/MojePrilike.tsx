@@ -10,13 +10,17 @@ import {
   Stack,
   Text,
   Title,
+  Tooltip,
 } from "@mantine/core";
+import { modals } from "@mantine/modals";
 import { useNavigate } from "react-router-dom";
 import {
   getMyOpportunities,
   getOpportunityTypes,
   deleteOpportunity,
   getArtAreas,
+  OpportunityApiError,
+  startSelection,
 } from "../../api/opportunities";
 import {
   type ArtArea,
@@ -29,6 +33,7 @@ import {
   showSuccess,
 } from "../../KorisnickeNotifikacije/KorisnickeNotifikacije";
 import HeaderTabs from "../../Komponente/HeaderTabs/HeaderTabs";
+import MockPrekidac from "../../Komponente/MockPrekidac";
 
 const statusi: Record<OpportunityStatus, { label: string; color: string }> = {
   priprema: { label: "Priprema", color: "gray" },
@@ -37,6 +42,18 @@ const statusi: Record<OpportunityStatus, { label: string; color: string }> = {
   u_procesu_odabira: { label: "U procesu odabira", color: "blue" },
   zavrseno: { label: "Završeno", color: "dark" },
 };
+
+// "1 prijavu", "3 prijave", "5 prijava", "12 prijava", "21 prijavu"
+function brojPrijava(broj: number): string {
+  const jedinice = broj % 10;
+  const desetice = broj % 100;
+
+  if (jedinice === 1 && desetice !== 11) return `${broj} prijavu`;
+  if (jedinice >= 2 && jedinice <= 4 && (desetice < 12 || desetice > 14)) {
+    return `${broj} prijave`;
+  }
+  return `${broj} prijava`;
+}
 
 function formatirajDatum(datum: string): string {
   const vrijednost = new Date(datum);
@@ -85,20 +102,19 @@ export default function MojePrilike() {
     void ucitajPodatke();
   }, []);
 
-  async function obrisiPriliku(prilika: Opportunity) {
-    if (prilika.broj_prijava > 0) {
+  // Ponovno dohvaća prilike, npr. kad poslužitelj odbije brisanje jer su u
+  // međuvremenu stigle prijave, pa prikazani broj prijava više nije točan.
+  async function osvjeziPrilike() {
+    try {
+      setPrilike(await getMyOpportunities());
+    } catch (error) {
       showError(
-        `Prilika ima ${prilika.broj_prijava} prijava i ne može se obrisati.`,
+        error instanceof Error ? error.message : "Nije moguće učitati prilike.",
       );
-      return;
     }
+  }
 
-    const potvrda = window.confirm(
-      `Želiš li zaista obrisati priliku "${prilika.naziv}"?`,
-    );
-
-    if (!potvrda) return;
-
+  async function potvrdiBrisanje(prilika: Opportunity) {
     try {
       await deleteOpportunity(prilika.id);
       setPrilike((trenutne) =>
@@ -106,12 +122,69 @@ export default function MojePrilike() {
       );
       showSuccess("Prilika je uspješno obrisana.");
     } catch (error) {
+      if (error instanceof OpportunityApiError && error.status === 409) {
+        showError(
+          error.applicationCount
+            ? `Prilika u međuvremenu ima ${brojPrijava(error.applicationCount)} i ne može se obrisati.`
+            : "Prilika u međuvremenu ima prijave i ne može se obrisati.",
+        );
+        await osvjeziPrilike();
+        return;
+      }
+
       showError(
         error instanceof Error
           ? error.message
           : "Brisanje prilike nije uspjelo.",
       );
     }
+  }
+
+  // prijave_zatvorene -> u_procesu_odabira
+  function zapocniOdabir(prilika: Opportunity) {
+    modals.openConfirmModal({
+      title: "Početak odabira",
+      children: (
+        <Text size="sm">
+          Započinješ odabir za priliku <b>{prilika.naziv}</b> (
+          {brojPrijava(prilika.broj_prijava)}). Nakon toga rok prijave više se
+          ne može mijenjati, a prilika se ne može vratiti u prethodnu fazu.
+        </Text>
+      ),
+      labels: { confirm: "Započni odabir", cancel: "Odustani" },
+      onConfirm: async () => {
+        try {
+          const azurirana = await startSelection(prilika.id);
+          setPrilike((trenutne) =>
+            trenutne.map((item) => (item.id === azurirana.id ? azurirana : item)),
+          );
+          showSuccess("Odabir je započeo.");
+        } catch (error) {
+          showError(
+            error instanceof Error ? error.message : "Pokretanje odabira nije uspjelo.",
+          );
+          // Status se možda promijenio u međuvremenu, pa se popis osvježava.
+          await osvjeziPrilike();
+        }
+      },
+    });
+  }
+
+  function obrisiPriliku(prilika: Opportunity) {
+    if (prilika.broj_prijava > 0) return;
+
+    modals.openConfirmModal({
+      title: "Brisanje prilike",
+      children: (
+        <Text size="sm">
+          Želiš li obrisati priliku <b>{prilika.naziv}</b>? Ova radnja se ne
+          može poništiti.
+        </Text>
+      ),
+      labels: { confirm: "Obriši", cancel: "Odustani" },
+      confirmProps: { color: "red" },
+      onConfirm: () => void potvrdiBrisanje(prilika),
+    });
   }
 
   function nazivPodrucja(sifraPodrucja: string): string {
@@ -136,9 +209,12 @@ export default function MojePrilike() {
         <Group justify="space-between" align="center">
           <Title order={1}>Moje prilike</Title>
 
-          <Button onClick={() => navigate("/moje-prilike/nova")}>
-            Nova prilika
-          </Button>
+          <Group gap="lg" align="center">
+            <MockPrekidac />
+            <Button onClick={() => navigate("/moje-prilike/nova")}>
+              Nova prilika
+            </Button>
+          </Group>
         </Group>
 
         {ucitavanje ? (
@@ -224,29 +300,63 @@ export default function MojePrilike() {
                     </Text>
 
                     <Group grow mt="sm">
-                      <Button
-                        variant="light"
-                        onClick={() =>
-                          navigate(`/moje-prilike/${prilika.id}/uredi`)
-                        }
+                      <Tooltip
+                        label="Prijave su zatvorene, pa se prilika više ne može uređivati."
+                        disabled={prilika.status !== "prijave_zatvorene"}
+                        multiline
+                        w={220}
                       >
-                        Uredi
-                      </Button>
+                        <Button
+                          variant="light"
+                          data-disabled={
+                            prilika.status === "prijave_zatvorene" || undefined
+                          }
+                          aria-disabled={prilika.status === "prijave_zatvorene"}
+                          onClick={(event) => {
+                            if (prilika.status === "prijave_zatvorene") {
+                              event.preventDefault();
+                              return;
+                            }
+                            navigate(`/moje-prilike/${prilika.id}/uredi`);
+                          }}
+                        >
+                          Uredi
+                        </Button>
+                      </Tooltip>
 
-                      <Button
-                        color="red"
-                        variant="light"
-                        disabled={prilika.broj_prijava > 0}
-                        onClick={() => void obrisiPriliku(prilika)}
+                      {/* Onemogućeni gumb ne okida mouse evente, pa se za Tooltip
+                          koristi data-disabled uz blokiran onClick. */}
+                      <Tooltip
+                        label={`Prilika ima ${brojPrijava(prilika.broj_prijava)} i ne može se obrisati.`}
+                        disabled={prilika.broj_prijava === 0}
+                        multiline
+                        w={220}
                       >
-                        Obriši
-                      </Button>
+                        <Button
+                          color="red"
+                          variant="light"
+                          data-disabled={prilika.broj_prijava > 0 || undefined}
+                          aria-disabled={prilika.broj_prijava > 0}
+                          onClick={(event) => {
+                            if (prilika.broj_prijava > 0) {
+                              event.preventDefault();
+                              return;
+                            }
+                            obrisiPriliku(prilika);
+                          }}
+                        >
+                          Obriši
+                        </Button>
+                      </Tooltip>
                     </Group>
 
-                    {prilika.broj_prijava > 0 && (
-                      <Text size="xs" c="dimmed">
-                        Prilika ima prijave i ne može se obrisati.
-                      </Text>
+                    {prilika.status === "prijave_zatvorene" && (
+                      <Button
+                        fullWidth
+                        onClick={() => zapocniOdabir(prilika)}
+                      >
+                        Započni odabir
+                      </Button>
                     )}
                   </Stack>
                 </Card>

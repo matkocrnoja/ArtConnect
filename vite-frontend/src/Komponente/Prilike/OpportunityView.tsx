@@ -94,7 +94,18 @@ export default function OpportunityView({
             {opportunity.adresa && (
               <>
                 <Text mb="sm">{opportunity.adresa}</Text>
-                <LocationMap adresa={opportunity.adresa} />
+                <LocationMap
+                  adresa={opportunity.adresa}
+                  koordinate={
+                    opportunity.geo_sirina !== null &&
+                    opportunity.geo_duzina !== null
+                      ? {
+                          lat: opportunity.geo_sirina,
+                          lng: opportunity.geo_duzina,
+                        }
+                      : undefined
+                  }
+                />
               </>
             )}
           </section>

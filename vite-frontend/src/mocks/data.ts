@@ -3,6 +3,12 @@ import type { Opportunity, OpportunityType } from "../api/types";
 // Oblik podataka prati db-sql/4_prilike.sql. Vrste odgovaraju seedu tablice vrste_prilika;
 // sifra_podrucja su šifre s pravog backenda (/podrucja se ne mocka).
 
+// Prilike koje se prikazuju bez prijava, a pri brisanju "dobiju" prijavu na poslužitelju.
+// Služi za provjeru odgovora 409 i osvježavanja popisa.
+export const PRILIKE_S_PRIJAVOM_U_MEDJUVREMENU = new Set([
+  "5d1c2f00-0000-4000-8000-000000000006",
+]);
+
 // Mock organizator kojem pripadaju sve prilike (prilike.organizator_id).
 export const MOCK_ORGANIZATOR_ID = "8b0e0f3e-6a3f-4c1e-9a52-1f6f6c2d7a10";
 
@@ -27,8 +33,10 @@ export const mockOpportunities: Opportunity[] = [
     prijave_do: "2027-01-15T23:59:00+01:00",
     pocetak_dogadanja: "2027-02-01T10:00:00+01:00",
     zavrsetak_dogadanja: "2027-02-10T18:00:00+01:00",
-    mjesto: "Zagreb",
-    adresa: "Unska 3, Zagreb",
+    mjesto: "Fakultet elektrotehnike i računarstva",
+    adresa: "Unska ulica 3, 10000 Zagreb",
+    geo_sirina: 45.8003,
+    geo_duzina: 15.9708,
     status: "priprema",
     trenutak_izrade: "2026-11-01T10:00:00+01:00",
     trenutak_objave: null,
@@ -49,6 +57,8 @@ export const mockOpportunities: Opportunity[] = [
     zavrsetak_dogadanja: null,
     mjesto: null,
     adresa: null,
+    geo_sirina: null,
+    geo_duzina: null,
     status: "otvoreno_za_prijave",
     trenutak_izrade: "2026-10-20T10:00:00+02:00",
     trenutak_objave: "2026-10-21T10:00:00+02:00",
@@ -76,6 +86,8 @@ export const mockOpportunities: Opportunity[] = [
     zavrsetak_dogadanja: "2026-12-05T16:00:00+01:00",
     mjesto: null,
     adresa: null,
+    geo_sirina: null,
+    geo_duzina: null,
     status: "prijave_zatvorene",
     trenutak_izrade: "2026-10-10T10:00:00+02:00",
     trenutak_objave: "2026-10-11T10:00:00+02:00",
@@ -95,7 +107,9 @@ export const mockOpportunities: Opportunity[] = [
     pocetak_dogadanja: "2026-11-20T10:00:00+01:00",
     zavrsetak_dogadanja: "2026-11-30T18:00:00+01:00",
     mjesto: "Zagreb",
-    adresa: "Ilica 1, Zagreb",
+    adresa: "Ilica 1, 10000 Zagreb",
+    geo_sirina: 45.8131,
+    geo_duzina: 15.9775,
     status: "u_procesu_odabira",
     trenutak_izrade: "2026-09-01T10:00:00+02:00",
     trenutak_objave: "2026-09-02T10:00:00+02:00",
@@ -115,6 +129,8 @@ export const mockOpportunities: Opportunity[] = [
     zavrsetak_dogadanja: "2026-08-15T18:00:00+02:00",
     mjesto: null,
     adresa: null,
+    geo_sirina: null,
+    geo_duzina: null,
     status: "zavrseno",
     trenutak_izrade: "2026-07-01T10:00:00+02:00",
     trenutak_objave: "2026-07-02T10:00:00+02:00",
@@ -129,5 +145,27 @@ export const mockOpportunities: Opportunity[] = [
       },
     ],
     broj_prijava: 2,
+  },
+  {
+    id: "5d1c2f00-0000-4000-8000-000000000006",
+    organizator_id: MOCK_ORGANIZATOR_ID,
+    sifra_vrste: "0f9a3c1e-1b1a-4d2e-8f00-000000000006",
+    sifra_podrucja: "ee573906-cfa7-4c05-8200-cf79a0e806b7",
+    naziv: "Stipendija za ilustratore (prijava stiže pri brisanju)",
+    markdown_opis:
+      "Prilika se prikazuje bez prijava, ali pri brisanju poslužitelj javlja da je u međuvremenu stigla prijava (409).",
+    prijave_do: "2027-03-01T23:59:00+01:00",
+    pocetak_dogadanja: "2027-03-15T10:00:00+01:00",
+    zavrsetak_dogadanja: null,
+    mjesto: null,
+    adresa: null,
+    geo_sirina: null,
+    geo_duzina: null,
+    status: "otvoreno_za_prijave",
+    trenutak_izrade: "2026-11-20T10:00:00+01:00",
+    trenutak_objave: "2026-11-21T10:00:00+01:00",
+    uklonjeno_zbog: null,
+    datoteke: [],
+    broj_prijava: 0,
   },
 ];

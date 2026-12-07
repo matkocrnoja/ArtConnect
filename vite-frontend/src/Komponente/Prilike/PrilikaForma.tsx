@@ -1,12 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActionIcon,
   Button,
+  Code,
   FileInput,
   Group,
+  Input,
+  Loader,
   Paper,
   Select,
   Stack,
+  Tabs,
   Text,
   TextInput,
   Textarea,
@@ -14,10 +18,12 @@ import {
 } from "@mantine/core";
 import { DateTimePicker } from "@mantine/dates";
 import { useForm } from "@mantine/form";
+import { modals } from "@mantine/modals";
 import { IconX } from "@tabler/icons-react";
 
 import {
   createOpportunity,
+  publishOpportunity,
   updateOpportunity,
   getOpportunityTypes,
   getArtAreas,
@@ -31,6 +37,13 @@ import type {
 } from "../../api/types";
 
 import { usePostavkeMedia } from "../../context/KorisnikContext";
+import {
+  geocodeAddress,
+  type GeokodiranaAdresa,
+  type Koordinate,
+} from "../../maps/geocode";
+import MarkdownView from "./MarkdownView";
+import LocationMap from "./LocationMap";
 
 import {
   showError,
@@ -53,6 +66,25 @@ type FormValues = {
   prijave_do: string;
   pocetak_dogadanja: string;
   zavrsetak_dogadanja: string;
+  mjesto: string;
+  adresa: string;
+};
+
+// Stanje provjere adrese:
+// - "ok": adresa je prazna, provjerena ili nepromijenjena (spremljena adresa se ne geokodira ponovno)
+// - "nepotvrdeno": tekst je promijenjen nakon zadnje provjere
+// - "provjera": geokodiranje je u tijeku
+// - "greska": geokoder nije prepoznao adresu ili nije dostupan
+type StanjeAdrese = "ok" | "nepotvrdeno" | "provjera" | "greska";
+
+const PORUKA_NEPREPOZNATA_ADRESA = "Adresa nije prepoznata. Ispravi je ili ukloni.";
+const PORUKA_GEOKODER_NEDOSTUPAN =
+  "Provjera adrese trenutno nije moguća. Pokušaj ponovno ili ukloni adresu.";
+
+// Adresa i koordinate koje se spremaju u prilike (adresa, geo_sirina, geo_duzina).
+type ProvjerenaAdresa = {
+  adresa: string; // "" = bez adrese
+  koordinate: Koordinate | null;
 };
 
 function datumUISO(vrijednost: Date | string | null): string {
@@ -88,6 +120,22 @@ export default function OpportunityForm({
   const [uklonjeniIdjevi, setUklonjeniIdjevi] = useState<string[]>([]);
   const [greskaDatoteka, setGreskaDatoteka] = useState<string | null>(null);
 
+  const [kartica, setKartica] = useState<string | null>("uredivanje");
+
+  // Početno "ok": nova prilika nema adresu, a spremljena adresa je već provjerena.
+  const [stanjeAdrese, postaviStanjeAdrese] = useState<StanjeAdrese>("ok");
+  const [porukaAdrese, setPorukaAdrese] = useState(PORUKA_NEPREPOZNATA_ADRESA);
+  // Rezultat geokodiranja nove adrese; null dok adresa nije (ponovno) provjerena.
+  const [lokacija, setLokacija] = useState<GeokodiranaAdresa | null>(null);
+
+  // Koordinate spremljene uz priliku; vrijede dok se adresa ne promijeni.
+  const spremljeneKoordinate: Koordinate | null =
+    opportunity?.geo_sirina != null && opportunity.geo_duzina != null
+      ? { lat: opportunity.geo_sirina, lng: opportunity.geo_duzina }
+      : null;
+  // Broj zadnjeg upita geokoderu; odgovor starijeg upita se zanemaruje.
+  const zadnjiUpitAdrese = useRef(0);
+
   const pocetneVrijednosti: FormValues = {
     naziv: "",
     sifra_vrste: "",
@@ -96,6 +144,8 @@ export default function OpportunityForm({
     prijave_do: "",
     pocetak_dogadanja: "",
     zavrsetak_dogadanja: "",
+    mjesto: "",
+    adresa: "",
   };
 
   const form = useForm<FormValues>({
@@ -122,8 +172,7 @@ export default function OpportunityForm({
         if (
           mode === "edit" &&
           opportunity &&
-          (opportunity.status === "otvoreno_za_prijave" ||
-            opportunity.status === "prijave_zatvorene") &&
+          opportunity.status === "otvoreno_za_prijave" &&
           formIsRokPromijenjen() &&
           new Date(value) <= new Date(opportunity.prijave_do)
         ) {
@@ -213,6 +262,8 @@ export default function OpportunityForm({
       prijave_do: opportunity.prijave_do,
       pocetak_dogadanja: opportunity.pocetak_dogadanja,
       zavrsetak_dogadanja: opportunity.zavrsetak_dogadanja ?? "",
+      mjesto: opportunity.mjesto ?? "",
+      adresa: opportunity.adresa ?? "",
     };
 
     form.setValues(vrijednosti);
@@ -281,28 +332,95 @@ export default function OpportunityForm({
     setUklonjeniIdjevi((trenutni) => [...trenutni, id]);
   }
 
+  // Svaka promjena teksta poništava prethodnu provjeru adrese.
+  function promijeniAdresu(vrijednost: string) {
+    zadnjiUpitAdrese.current += 1;
+    form.setFieldValue("adresa", vrijednost);
+    form.clearFieldError("adresa");
+    setLokacija(null);
+    postaviStanjeAdrese("nepotvrdeno");
+  }
+
+  function postaviGreskuAdrese(poruka: string) {
+    setLokacija(null);
+    setPorukaAdrese(poruka);
+    postaviStanjeAdrese("greska");
+    form.setFieldError("adresa", poruka);
+  }
+
+  // Geokodira adresu. Vraća adresu (formatiranu) i koordinate za spremanje, ili null ako
+  // adresa nije prepoznata, geokoder nije dostupan ili je adresa u međuvremenu promijenjena.
+  async function provjeriAdresu(tekst: string): Promise<ProvjerenaAdresa | null> {
+    const upit = ++zadnjiUpitAdrese.current;
+    const adresa = tekst.trim();
+
+    if (!adresa) {
+      setLokacija(null);
+      postaviStanjeAdrese("ok");
+      form.clearFieldError("adresa");
+      return { adresa: "", koordinate: null };
+    }
+
+    postaviStanjeAdrese("provjera");
+
+    let rezultat: GeokodiranaAdresa | null;
+    try {
+      rezultat = await geocodeAddress(adresa);
+    } catch {
+      if (upit === zadnjiUpitAdrese.current) {
+        postaviGreskuAdrese(PORUKA_GEOKODER_NEDOSTUPAN);
+      }
+      return null;
+    }
+
+    if (upit !== zadnjiUpitAdrese.current) return null;
+
+    if (!rezultat) {
+      postaviGreskuAdrese(PORUKA_NEPREPOZNATA_ADRESA);
+      return null;
+    }
+
+    setLokacija(rezultat);
+    postaviStanjeAdrese("ok");
+    form.setFieldValue("adresa", rezultat.adresa);
+    form.clearFieldError("adresa");
+    return {
+      adresa: rezultat.adresa,
+      koordinate: { lat: rezultat.lat, lng: rezultat.lng },
+    };
+  }
+
+  // Koordinate trenutne adrese: upravo geokodirane, ili spremljene ako adresa nije mijenjana.
+  const koordinateAdrese: Koordinate | null =
+    stanjeAdrese === "ok" && form.values.adresa.trim()
+      ? lokacija ?? spremljeneKoordinate
+      : null;
+
   const rokJeZakljucan =
     mode === "edit" &&
     opportunity &&
     (opportunity.status === "u_procesu_odabira" ||
       opportunity.status === "zavrseno");
 
+  // Prilika sa zatvorenim prijavama ne uređuje se (vidi UrediPriliku), pa se rok
+  // produžuje samo dok su prijave otvorene.
   const rokJeZaProduzenje =
     mode === "edit" &&
     opportunity &&
-    (opportunity.status === "otvoreno_za_prijave" ||
-      opportunity.status === "prijave_zatvorene");
+    opportunity.status === "otvoreno_za_prijave";
 
-  const opisRoka =
-    opportunity?.status === "prijave_zatvorene"
-      ? "Rok se može produžiti, ali to neće ponovno otvoriti prijave niti promijeniti status prilike."
-      : rokJeZaProduzenje
-        ? "Rok se može samo produžiti."
-        : rokJeZakljucan
-          ? "Rok se ne može mijenjati u ovom statusu."
-          : undefined;
+  const opisRoka = rokJeZaProduzenje
+    ? "Rok se može samo produžiti."
+    : rokJeZakljucan
+      ? "Rok se ne može mijenjati u ovom statusu."
+      : undefined;
 
-  async function spremiPriliku(vrijednosti: FormValues) {
+  const mozeSeObjaviti =
+    mode === "edit" && opportunity?.status === "priprema";
+
+  // objavi = true: nakon spremanja promjena prilika se objavljuje
+  // (priprema -> otvoreno_za_prijave).
+  async function spremiPriliku(vrijednosti: FormValues, objavi = false) {
     if (mode === "edit" && opportunity) {
       const promijenjeno = (polje: keyof FormValues) => form.isDirty(polje);
 
@@ -333,8 +451,7 @@ export default function OpportunityForm({
           if (noviRok <= new Date()) {
             greske.prijave_do = "Rok prijave mora biti u budućnosti.";
           } else if (
-            (opportunity.status === "otvoreno_za_prijave" ||
-              opportunity.status === "prijave_zatvorene") &&
+            opportunity.status === "otvoreno_za_prijave" &&
             noviRok <= new Date(opportunity.prijave_do)
           ) {
             greske.prijave_do = "Rok prijave može se samo produžiti.";
@@ -370,11 +487,35 @@ export default function OpportunityForm({
         }
       }
 
+      // Objavljena prilika mora imati rok u budućnosti, inače bi se odmah zatvorila,
+      // pa se kod objave rok provjerava i kad nije mijenjan.
+      if (
+        objavi &&
+        !greske.prijave_do &&
+        (!vrijednosti.prijave_do ||
+          new Date(vrijednosti.prijave_do) <= new Date())
+      ) {
+        greske.prijave_do =
+          "Za objavu rok prijave mora biti u budućnosti. Produži rok pa objavi.";
+      }
+
       form.setErrors(greske);
 
       if (Object.keys(greske).length > 0) {
         return;
       }
+    }
+
+    // Adresa koja nije provjerena (npr. spremanje odmah nakon unosa) provjerava se sada;
+    // neprepoznata adresa blokira spremanje.
+    let adresa = vrijednosti.adresa.trim();
+    let koordinate = adresa ? koordinateAdrese : null;
+
+    if (adresa && stanjeAdrese !== "ok") {
+      const provjerena = await provjeriAdresu(adresa);
+      if (provjerena === null) return;
+      adresa = provjerena.adresa;
+      koordinate = provjerena.koordinate;
     }
 
     setSpremanje(true);
@@ -387,9 +528,10 @@ export default function OpportunityForm({
       prijave_do: vrijednosti.prijave_do,
       pocetak_dogadanja: vrijednosti.pocetak_dogadanja,
       zavrsetak_dogadanja: vrijednosti.zavrsetak_dogadanja || null,
-      // Forma nema polja za mjesto i adresu; postojeće vrijednosti se zadržavaju.
-      mjesto: opportunity?.mjesto ?? null,
-      adresa: opportunity?.adresa ?? null,
+      mjesto: vrijednosti.mjesto.trim() || null,
+      adresa: adresa || null,
+      geo_sirina: koordinate?.lat ?? null,
+      geo_duzina: koordinate?.lng ?? null,
     };
 
     try {
@@ -404,7 +546,22 @@ export default function OpportunityForm({
           uklonjeniIdjevi,
         );
 
-        showSuccess("Promjene su uspješno spremljene.");
+        if (objavi) {
+          try {
+            await publishOpportunity(opportunity.id);
+            showSuccess("Prilika je objavljena i otvorena za prijave.");
+          } catch (error) {
+            // Promjene su već spremljene (i privici preneseni), pa se formular
+            // zatvara kako se isti privici ne bi poslali ponovno.
+            showError(
+              `Promjene su spremljene, ali objava nije uspjela: ${
+                error instanceof Error ? error.message : "nepoznata greška"
+              }`,
+            );
+          }
+        } else {
+          showSuccess("Promjene su uspješno spremljene.");
+        }
       }
 
       onCancel();
@@ -417,6 +574,36 @@ export default function OpportunityForm({
     } finally {
       setSpremanje(false);
     }
+  }
+
+  // Validira formular i sprema (te po potrebi objavljuje) priliku.
+  function posaljiFormu(objavi: boolean) {
+    return form.onSubmit(
+      (vrijednosti) => spremiPriliku(vrijednosti, objavi),
+      (greske) => {
+        // Greška teksta vidi se samo na kartici "Uređivanje".
+        if (greske.markdown_opis) setKartica("uredivanje");
+        // Validacija zamjenjuje sve greške, pa se greška neprepoznate adrese vraća.
+        if (stanjeAdrese === "greska") {
+          form.setFieldError("adresa", porukaAdrese);
+        }
+      },
+    );
+  }
+
+  function potvrdiObjavu() {
+    modals.openConfirmModal({
+      title: "Objava prilike",
+      children: (
+        <Text size="sm">
+          Promjene će se spremiti, a prilika <b>{form.values.naziv.trim()}</b>{" "}
+          postat će vidljiva umjetnicima i otvorena za prijave do isteka roka.
+          Objava se ne može poništiti.
+        </Text>
+      ),
+      labels: { confirm: "Objavi", cancel: "Odustani" },
+      onConfirm: () => posaljiFormu(true)(),
+    });
   }
 
   return (
@@ -432,7 +619,7 @@ export default function OpportunityForm({
       </Text>
 
       <Paper withBorder p="lg" radius="md">
-        <form onSubmit={form.onSubmit(spremiPriliku)}>
+        <form onSubmit={(event) => posaljiFormu(false)(event)}>
           <Stack gap="md">
             <TextInput
               label="Naslov prilike"
@@ -520,14 +707,81 @@ export default function OpportunityForm({
               error={form.errors.zavrsetak_dogadanja}
             />
 
-            <Textarea
-              label="Opis prilike"
-              placeholder="Opiši priliku..."
-              minRows={10}
-              autosize
-              required
-              {...form.getInputProps("markdown_opis")}
+            <TextInput
+              label="Mjesto (neobavezno)"
+              placeholder="npr. Galerija Klovićevi dvori"
+              {...form.getInputProps("mjesto")}
             />
+
+            <Stack gap="xs">
+              <TextInput
+                label="Adresa (neobavezno)"
+                placeholder="npr. Unska 3, Zagreb"
+                value={form.values.adresa}
+                onChange={(e) => promijeniAdresu(e.currentTarget.value)}
+                onBlur={() => {
+                  if (stanjeAdrese === "nepotvrdeno") {
+                    void provjeriAdresu(form.values.adresa);
+                  }
+                }}
+                rightSection={
+                  stanjeAdrese === "provjera" ? <Loader size="xs" /> : null
+                }
+                error={form.errors.adresa}
+              />
+
+              {stanjeAdrese === "ok" && form.values.adresa.trim() && (
+                <LocationMap
+                  adresa={form.values.adresa}
+                  koordinate={koordinateAdrese ?? undefined}
+                />
+              )}
+            </Stack>
+
+            <Input.Wrapper
+              label="Opis prilike"
+              required
+              error={form.errors.markdown_opis}
+            >
+              <Tabs value={kartica} onChange={setKartica} mt={4}>
+                <Tabs.List>
+                  <Tabs.Tab value="uredivanje">Uređivanje</Tabs.Tab>
+                  <Tabs.Tab value="pregled">Pregled</Tabs.Tab>
+                </Tabs.List>
+
+                <Tabs.Panel value="uredivanje" pt="xs">
+                  <Textarea
+                    placeholder="Opiši priliku..."
+                    minRows={10}
+                    autosize
+                    aria-label="Opis prilike"
+                    value={form.values.markdown_opis}
+                    onChange={(e) => {
+                      form.setFieldValue("markdown_opis", e.currentTarget.value);
+                      form.clearFieldError("markdown_opis");
+                    }}
+                    error={Boolean(form.errors.markdown_opis)}
+                  />
+                </Tabs.Panel>
+
+                <Tabs.Panel value="pregled" pt="xs">
+                  <Paper withBorder p="md" mih={120}>
+                    {form.values.markdown_opis.trim() ? (
+                      <MarkdownView content={form.values.markdown_opis} />
+                    ) : (
+                      <Text c="dimmed" size="sm">
+                        Nema teksta za pregled.
+                      </Text>
+                    )}
+                  </Paper>
+                </Tabs.Panel>
+              </Tabs>
+
+              <Text size="xs" c="dimmed" mt={6}>
+                Markdown: <Code>## Naslov</Code>, <Code>**podebljano**</Code>,{" "}
+                <Code>- stavka</Code>, <Code>[poveznica](https://...)</Code>
+              </Text>
+            </Input.Wrapper>
 
             <Stack gap="xs">
               <Text fw={500}>Privitci</Text>
@@ -602,6 +856,18 @@ export default function OpportunityForm({
               <Button type="submit" loading={spremanje} disabled={ucitavanje}>
                 {mode === "create" ? "Stvori priliku" : "Spremi promjene"}
               </Button>
+
+              {mozeSeObjaviti && (
+                <Button
+                  type="button"
+                  color="green"
+                  loading={spremanje}
+                  disabled={ucitavanje}
+                  onClick={potvrdiObjavu}
+                >
+                  Objavi
+                </Button>
+              )}
             </Group>
           </Stack>
         </form>

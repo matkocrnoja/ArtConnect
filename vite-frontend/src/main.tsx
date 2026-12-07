@@ -2,9 +2,11 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import router from "./Rute";
+import { koristiMock } from "./mocks/mockPostavka";
 
 async function enableMocking() {
-  if (!import.meta.env.DEV) {
+  // Samo u razvojnom načinu i samo ako je uključen prekidač "Koristi mock podatke".
+  if (!koristiMock()) {
     return;
   }
 

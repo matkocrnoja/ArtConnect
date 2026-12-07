@@ -24,6 +24,8 @@ CREATE TABLE prilike (
   zavrsetak_dogadanja timestamptz,
   mjesto              text,
   adresa              text,
+  geo_sirina          double precision CHECK (geo_sirina BETWEEN -90 AND 90),
+  geo_duzina          double precision CHECK (geo_duzina BETWEEN -180 AND 180),
   status              status_prilike NOT NULL DEFAULT 'priprema',
   trenutak_izrade     timestamptz NOT NULL DEFAULT now(),
   trenutak_objave     timestamptz,
@@ -31,8 +33,18 @@ CREATE TABLE prilike (
   CONSTRAINT chk_prilike_pocetak
     CHECK (pocetak_dogadanja >= prijave_do),
   CONSTRAINT chk_prilike_zavrsetak
-    CHECK (zavrsetak_dogadanja IS NULL OR zavrsetak_dogadanja >= pocetak_dogadanja)
+    CHECK (zavrsetak_dogadanja IS NULL OR zavrsetak_dogadanja >= pocetak_dogadanja),
+  CONSTRAINT chk_prilike_koordinate
+    CHECK ((geo_sirina IS NULL) = (geo_duzina IS NULL)
+       AND (geo_sirina IS NULL OR adresa IS NOT NULL))
 );
+
+COMMENT ON COLUMN prilike.adresa IS
+  'formatirana adresa koju je vratio geokoder (OpenStreetMap Nominatim)';
+COMMENT ON COLUMN prilike.geo_sirina IS
+  'zemljopisna širina (lat) adrese iz geokodera; sprema se da se adresa ne geokodira pri svakom prikazu karte';
+COMMENT ON COLUMN prilike.geo_duzina IS
+  'zemljopisna dužina (lng) adrese iz geokodera; NULL zajedno s geo_sirina';
 
 CREATE INDEX prilike_status_prijave_do_idx ON prilike (status, prijave_do);
 CREATE INDEX prilike_organizator_id_idx    ON prilike (organizator_id);

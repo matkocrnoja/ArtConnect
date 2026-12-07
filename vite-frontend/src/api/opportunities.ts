@@ -26,8 +26,10 @@ export class OpportunityApiError extends Error {
 
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
+    // MSW mock vraća poruku u "message", a FastAPI (HTTPException) u "detail".
     let errorData: {
       message?: string;
+      detail?: unknown;
       code?: string;
       applicationCount?: number;
     } = {};
@@ -39,7 +41,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
     }
 
     throw new OpportunityApiError(
-      errorData.message ?? `Server error (${response.status}).`,
+      errorData.message ??
+        (typeof errorData.detail === "string" ? errorData.detail : undefined) ??
+        `Server error (${response.status}).`,
       response.status,
       errorData.code,
       errorData.applicationCount,
@@ -121,6 +125,25 @@ export async function updateOpportunity(
     method: "PUT",
     body: createFormData(data, files, removedFileIds),
   });
+
+  return handleResponse<Opportunity>(response);
+}
+
+// POST /prilike/objavi/{id}: priprema -> otvoreno_za_prijave (postavlja trenutak_objave)
+export async function publishOpportunity(id: string): Promise<Opportunity> {
+  const response = await req_priv(`/prilike/objavi/${encodeURIComponent(id)}`, {
+    method: "POST",
+  });
+
+  return handleResponse<Opportunity>(response);
+}
+
+// POST /prilike/zapocni-odabir/{id}: prijave_zatvorene -> u_procesu_odabira
+export async function startSelection(id: string): Promise<Opportunity> {
+  const response = await req_priv(
+    `/prilike/zapocni-odabir/${encodeURIComponent(id)}`,
+    { method: "POST" },
+  );
 
   return handleResponse<Opportunity>(response);
 }
