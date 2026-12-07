@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import RedirectResponse
 from joserfc.errors import JoseError
-from pydantic import BaseModel, ConfigDict, HttpUrl, TypeAdapter, ValidationError
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -18,6 +18,15 @@ from app.config import get_settings
 from app.database import get_db
 from app.dependencies import TABLICE_ULOGA, TrenutniKorisnik, get_current_user, je_blokiran
 from app.google import oauth
+# Pravila za podatke profila zajednička su s rutama /artists/me i /organizers/me,
+# pa registracija i stranica Postavke uvijek provjeravaju podatke na isti način.
+from app.profil import (
+    ocisti_poveznice,
+    provjeri_ime_prezime,
+    provjeri_naziv_organizacije,
+    provjeri_podrucja,
+    spoji_ime_prezime,
+)
 from app.sesija import (
     KOLACIC_REGISTRACIJE,
     KOLACIC_SESIJE,
@@ -32,11 +41,11 @@ from app.sesija import (
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
-MAKS_POVEZNICA = 5
 
-_provjera_url = TypeAdapter(HttpUrl)
-
-
+# Tijelo zahtjeva POST /auth/register. Model samo prima podatke; sva pravila
+# (obavezna polja, dopušteni znakovi, duljine, broj područja i poveznica) provjeravaju se
+# funkcijama iz app/profil.py, koje vraćaju kodove grešaka koje frontend prevodi u poruke.
+# E-adresa i Google identitet ne dolaze iz tijela, nego iz kolačića registracije.
 class Registracija(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
@@ -66,52 +75,25 @@ def pronadi_korisnika(db: Session, uloga: Uloga, sub: str):
     ).first()
 
 
-def aktivna_podrucja(db: Session, sifre: set) -> list:
-    return list(db.execute(
-        text("""
-            SELECT * FROM podrucja_djelovanja
-            WHERE sifra_podrucja = ANY(:sifre) AND aktivno
-        """),
-        {"sifre": list(sifre)},
-    ))
-
-
-def ocisti_poveznice(vrijednosti: list[str]) -> list[str]:
-    poveznice = [poveznica for poveznica in vrijednosti if poveznica]
-    if len(poveznice) > MAKS_POVEZNICA:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "previse_poveznica")
-
-    try:
-        for poveznica in poveznice:
-            _provjera_url.validate_python(poveznica)
-    except ValidationError:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "neispravna_poveznica")
-
-    return poveznice
-
-
 def novi_umjetnik(db: Session, podaci: Registracija, zajednicko: dict) -> uuid.UUID:
-    sifre = set(podaci.sifre_podrucja)
-    if not sifre:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "podrucje_obavezno")
-
-    podrucja = aktivna_podrucja(db, sifre)
-    if len(podrucja) != len(sifre):
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "neispravno_podrucje")
-
+    # Područja: barem 1, najviše 20 (duplikati se ne broje jer je skup), sva moraju biti aktivna.
+    # Poveznice: prazne se zanemaruju, najviše 5, svaka mora biti ispravan http(s) URL.
+    # Obje provjere idu prije prvog INSERT-a, pa neispravan zahtjev ništa ne upisuje.
+    podrucja = provjeri_podrucja(db, set(podaci.sifre_podrucja))
     poveznice = ocisti_poveznice(podaci.poveznice)
 
-    # Portfolio mora postojati prije umjetnika jer je umjetnici.id strani ključ na njega.
+    # unos za umjetnici; id generira baza. Biografija i opis portfolija su stupci
+    # umjetnici.portfolio_biografija i umjetnici.portfolio_opis (NULL dok ih umjetnik ne unese).
     korisnik_id = db.execute(
-        text("INSERT INTO portfolio (umjetnik_id) VALUES (gen_random_uuid()) RETURNING umjetnik_id")
-    ).scalar_one()
-    db.execute(
         text("""
-            INSERT INTO umjetnici (id, google_subject_id, email, ime_prezime, poveznice)
-            VALUES (:id, :google_subject_id, :email, :ime_prezime, :poveznice)
+            INSERT INTO umjetnici (google_subject_id, email, ime_prezime, poveznice)
+            VALUES (:google_subject_id, :email, :ime_prezime, :poveznice)
+            RETURNING id
         """),
-        {"id": korisnik_id, **zajednicko, "poveznice": poveznice},
-    )
+        {**zajednicko, "poveznice": poveznice},
+    ).scalar_one()
+
+    #unos za umjetnici_podrucja
     db.execute(
         text("""
             INSERT INTO umjetnici_podrucja (umjetnik_id, sifra_podrucja)
@@ -123,8 +105,10 @@ def novi_umjetnik(db: Session, podaci: Registracija, zajednicko: dict) -> uuid.U
 
 
 def novi_organizator(db: Session, podaci: Registracija, zajednicko: dict) -> uuid.UUID:
-    if not podaci.naziv_organizacije:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "naziv_organizacije_obavezan")
+    # Naziv organizacije je obavezan i ima najviše 200 znakova. Normalizira se kao ime
+    # (NFC, jedan razmak između riječi), ali smije sadržavati brojeve i znakove ("Studio 54").
+    # U bazu se sprema normalizirana vrijednost, ne izvorni unos.
+    naziv = provjeri_naziv_organizacije(podaci.naziv_organizacije)
 
     return db.execute(
         text("""
@@ -132,10 +116,11 @@ def novi_organizator(db: Session, podaci: Registracija, zajednicko: dict) -> uui
             VALUES (gen_random_uuid(), :google_subject_id, :email, :ime_prezime, :naziv_organizacije)
             RETURNING id
         """),
-        {**zajednicko, "naziv_organizacije": podaci.naziv_organizacije},
+        {**zajednicko, "naziv_organizacije": naziv},
     ).scalar_one()
 
-#3
+#3 ako je prijava preko Googlea uspjela, a korisnik ne postoji, onda se radi o registraciji
+#   provjera registracije i pisanje konkretnih podataka u bazu preko funkcija
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 def register(
     podaci: Registracija,
@@ -153,36 +138,42 @@ def register(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "registracija_nije_dopustena")
 
     if pronadi_korisnika(db, uloga, identitet["sub"]) is not None:
+        print("vec_registriran korisnik1");
         raise HTTPException(status.HTTP_409_CONFLICT, "vec_registriran")
 
-    if not podaci.ime:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "ime_obavezno")
-    if not podaci.prezime:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "prezime_obavezno")
+    # Ime i prezime unose se u zasebna polja, a u bazu idu kao jedan stupac ime_prezime
+    # ("Ime Prezime"). Svako polje je obavezno i smije sadržavati samo slova i razmake;
+    # prije provjere se normalizira (NFC, višak razmaka se uklanja). Spojeni ime_prezime
+    # smije imati najviše 100 znakova, isto kao u Postavkama, gdje se mijenja kao jedno polje.
+    ime, prezime = provjeri_ime_prezime(podaci.ime, podaci.prezime)
 
     zajednicko = {
         "google_subject_id": identitet["sub"],
         "email": identitet["email"],
-        "ime_prezime": f"{podaci.ime} {podaci.prezime}",
+        "ime_prezime": spoji_ime_prezime(ime, prezime),
     }
+    # ako prode bez greske, dodaje se novi korisnik
     try:
         if uloga == Uloga.umjetnik:
             korisnik_id = novi_umjetnik(db, podaci, zajednicko)
         else:
             korisnik_id = novi_organizator(db, podaci, zajednicko)
         db.commit()
-    except IntegrityError:
+    except IntegrityError as e:
         db.rollback()
+        print("vec_registriran korisnik2:", repr(e.orig))
         raise HTTPException(status.HTTP_409_CONFLICT, "vec_registriran")
 
     postavi_sesiju(response, korisnik_id, uloga)
     obrisi_kolacic(response, KOLACIC_REGISTRACIJE)
     return {"id": korisnik_id, "uloga": uloga.value}
 
-#1
+#1 generiranje tokena i preusmjeravanje korisnika na Google prijavu
 @router.get("/google/login")
 async def google_login(request: Request, uloga: Uloga):
+    # uzima se uloga iz GET-a, generira se token te se obadvoje salje u stateu googleu, korisnik se redirecta
     state = f"{uloga.value}.{secrets.token_urlsafe(24)}"
+    # callback adresa je spremljena u .env pod google_redirect_uri
     return await oauth.google.authorize_redirect(
         request, get_settings().google_redirect_uri, state=state
     )
@@ -198,28 +189,40 @@ async def prijava(podaci: Prijava, request: Request):
     )
     return {"url": odlazak.headers["location"]}
 
-#2
+#2 ruta na koju Google vraća nakon prijave
 @router.get("/google/callback")
 async def google_callback(request: Request, db: Session = Depends(get_db)):
+    #provjera greske od strane Googlea
     if request.query_params.get("error") == "access_denied":
         return preusmjeri_s_greskom("odustanak")
-
+    
+    #trazenje tokena od Googlea
     try:
         token = await oauth.google.authorize_access_token(request)
     except (AuthlibBaseError, JoseError, httpx.HTTPError):
         return preusmjeri_s_greskom("neuspjela_prijava")
 
-    podaci = token.get("userinfo") or {}
+    podaci = token.get("userinfo")
+    if podaci is None:
+        return preusmjeri_s_greskom("neuspjela_prijava")
+    
     sub, email = podaci.get("sub"), podaci.get("email")
     if not sub or not email:
         return preusmjeri_s_greskom("neuspjela_prijava")
 
-    # State je "uloga.nasumicno" (registracija) ili "uloga.prijava.nasumicno" (samo prijava).
+    # state je "uloga.nasumicno" (registracija) ili "uloga.prijava.nasumicno" (samo prijava).
     dijelovi_statea = request.query_params["state"].split(".")
+    # state moze biti u dva oblika kad se prihvaca natrag od Googlea
+    #   registracija (google_login): umjetnik.xxxxyyyyzzzz
+    #   prijava (prijava): umjetnik.prijava.xxxxyyyyzzzz
     uloga = Uloga(dijelovi_statea[0])
     samo_prijava = len(dijelovi_statea) == 3 and dijelovi_statea[1] == "prijava"
+
+    # run_in_threadpool pokrene sporu sinkronu funkciju pronadi_korisnika u zasebnoj dretvi, 
+    # da server za vrijeme cekanja baze moze obradivati druge zahtjeve umjesto da stoji
     korisnik = await run_in_threadpool(pronadi_korisnika, db, uloga, sub)
 
+    #ako korisnik ne postoji, prijava salje gresku, inace se salje na registraciju i radi novi korisnik
     if korisnik is None:
         if uloga == Uloga.administrator:
             return preusmjeri_s_greskom("nije_administrator")
@@ -238,12 +241,13 @@ async def google_callback(request: Request, db: Session = Depends(get_db)):
     if je_blokiran(korisnik):
         return preusmjeri_s_greskom("racun_blokiran")
 
+    #ako korisnik postoji, postavljaju se ispravni podatci i preusmjerava se na dashboard
     odgovor = preusmjeri("/dashboard")
     postavi_sesiju(odgovor, korisnik.id, uloga)
     obrisi_kolacic(odgovor, KOLACIC_REGISTRACIJE)
     return odgovor
 
-#4
+#4 ruta koja sluzi za dobivanje podataka o trenutno prijavljenom useru
 @router.get("/me")
 def me(trenutni: TrenutniKorisnik = Depends(get_current_user)):
     korisnik = trenutni.korisnik
@@ -258,7 +262,7 @@ def me(trenutni: TrenutniKorisnik = Depends(get_current_user)):
     return odgovor
 
 
-# Bez get_current_user: odjava mora proći i s isteklom sesijom, a obnova bi vratila kolačić.
+# Bez get_current_user: odjava mora proći i s isteklom sesijom, a obnova bi vratila kolačić
 #5
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 def logout(response: Response):

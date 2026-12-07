@@ -1,3 +1,23 @@
+' ==============================================================================
+' 3-1-artconnect-UC.puml
+'
+' Svrha:    Prikazuje granicu sustava ArtConnect, primarne aktere (neprijavljeni
+'           posjetitelj, umjetnik, organizator, administrator), sekundarne
+'           aktere (Google OAuth 2.0, Google Maps API, Google Calendar API,
+'           vremenski okidač) i 13 obrazaca uporabe (UC-01 do UC-13) s
+'           odnosima <<extend>> i <<include>>. Tokovi i alternative nisu
+'           prikazani; opisani su u specifikacijama u odjeljku 3.2.
+' Autor:    Luka Kauzlarić, kolegij Programsko inženjerstvo
+' AI:       Prvu inačicu izradio je AI prema opisu obrazaca uporabe; autor ju
+'           je pregledao, uskladio sa zahtjevima i odgovara za konačni sadržaj.
+' Praćenje: Pri dodavanju, spajanju ili brisanju obrasca uporabe te pri
+'           promjeni aktera ažurirati dijagram i specifikacije u 3.2.
+'
+' Diagram level: Requirements (system boundary)
+' Diagram type:  UML Use Case Diagram
+' Version:       1.0
+' ==============================================================================
+
 @startuml 3-1-artconnect-UC
 left to right direction
 skinparam shadowing false
@@ -34,8 +54,8 @@ rectangle "ArtConnect" {
   usecase "UC-02\nOdjava korisnika" as UC02
   usecase "UC-03\nPregled javnog sadržaja" as UC03
   usecase "UC-04\nUpravljanje profilom i\npregled obavijesti" as UC04
-  usecase "UC-05\nPrijava na priliku" as UC05
-  usecase "UC-06\nUpravljanje portfolijem" as UC06
+  usecase "UC-05\nUpravljanje portfolijem" as UC05
+  usecase "UC-06\nPrijava na priliku" as UC06
   usecase "UC-07\nPraćenje i dopuna\nprijava" as UC07
   usecase "UC-08\nDodavanje događanja\nu kalendar" as UC08
   usecase "UC-09\nUpravljanje prilikama" as UC09
@@ -68,7 +88,6 @@ Umjetnik --> UC07
 ' --- Organizator ---
 Organizator --> UC04
 Organizator --> UC09
-Organizator --> UC10
 Organizator --> UC11
 
 ' --- Administrator ---
@@ -84,4 +103,5 @@ UC08 -- Calendar
 
 ' --- Odnosi među obrascima uporabe ---
 UC08 .> UC07 : <<extend>>
+UC10 .> UC09 : <<include>>
 @enduml

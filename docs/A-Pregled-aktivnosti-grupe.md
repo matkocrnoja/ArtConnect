@@ -1,116 +1,81 @@
 # A. Pregled aktivnosti grupe
 
-**Cilj:** Prikazati kako je tim organizirao projekt, raspodijelio rad, reagirao na važne probleme i pridonio rezultatu. Zapisi trebaju opisivati ishode, a ne samo navoditi da je sastanak održan ili da se o nekoj temi raspravljalo.
-
 ## A.1 Evidencija sastanaka
 
-Kratice članova tima: MB = Mia Barada, VC = Vilim Crčić, MC = Matko Crnoja, AD = Ana Dumbović, BJ = Borna Janežić, LK = Luka Kauzlarić, LS = Leon Sabljak																												
+Kratice članova tima: 
+- MB = Mia Barada
+- VC = Vilim Crčić, 
+- MC = Matko Crnoja, 
+- AD = Ana Dumbović, 
+- BJ = Borna Janežić, 
+- LK = Luka Kauzlarić, 
+- LS = Leon Sabljak																												
 
 | Datum i sudionici | Glavna tema | Donesena odluka ili zadatak  | Poveznica na zadatak ili  rezultat, ako postoji |
 | --- | --- | --- | --- |
 | 19.10.2026.; MB, VC,  MC, AD, BJ, LK, LS | Dogovor i organizacija rada za prvi ciklus|  Tim se odlučio prvo na izradu autentifikacije pa portofolija. Donesena je podjela: VC i BJ rade backend, MC i LS bazu, MB i AD frontend te LK dokumentaciju.|                                             |
-| 3.11.2026.; MB, VC,  MC, AD, BJ, LK, LS | Usklađivanje frontenda i backenda te ostvarivanje registracije korisnika |  Odlučeno je da se pri registraciji na formi provjerava samo jesu li ispunjeni ime i prezime; ti se podaci ne povlače iz Google računa|    
-| 10. 11. 2026.; BJ, VC, LS, MC | Upoznavanje sa sučeljem za programski (Python) pristup S3 bucketu | BJ, VC, LS su uspješno podesili .env file i povezali se sa S3 bucketom za upload datoteka; Dogovorili smo se za daljnji rad oko backenda | / |                                        |
-
-Za svaki relevantan sastanak ili zapis tjedne koordinacije upišite jedan sažet redak. Dodijeljeni zadatak treba imati odgovornu osobu; za neriješeno pitanje treba navesti tko će ga dalje obraditi. Sam naslov sastanka ne pokazuje što se promijenilo. U ovu evidenciju nemojte kopirati cijeli popis issuea ni prijepis razgovora.
-
-<details>
-<summary><strong>Primjer evidencije sastanaka (CrisisMap)</strong></summary>
-
-**Primjer — CrisisMap:**
-
-**Kratice članova tima:** AK = Ana Kovač; LM = Luka Marić; EP = Ema Petrović; NK = Nika Kralj.
-
-| Datum i sudionici | Glavna tema | Odluka, radnja ili otvoreno pitanje | Poveznica na zadatak ili nastali rezultat, ako postoji |
-| --- | --- | --- | --- |
-| 15. 11. 2025.; AK, LM, EP | Lokacija kada je pristup preglednika odbijen | Dodati ručni odabir položaja na karti u obrazac za prijavu. AK obrađuje obrazac; LM provjerava valjanost lokacije. | Zadataka #21 i #23. |
-| 22. 11. 2025.; AK, EP | Usklađivanje formata lokacijskih podataka | klijentski dio i poslužiteljski API koriste neusklađene formate koordinata. EP će uskladiti format zahtjeva i demonstrira spremanje na sljedećem pregledu. | Zadatak #25. |
-
-**Ishod i odgovornost:** Zapisi jasno definiraju tko je odgovoran za koji dio posla i koji je provjerljivi rezultat dogovoren. npr Rečenica „Raspravljali smo o obradi lokacije” prikrila bi je li se itko obvezao na promjenu. Ovi redci navode odluku ili otvorenu radnju, odgovornu osobu i rezultat koji se može pregledati.
-
-</details>
+| 3.11.2026.; MB, VC,  MC, AD, BJ, LK, LS | Usklađivanje frontenda i backenda te ostvarivanje registracije korisnika |  Odlučeno je da se pri registraciji na formi provjerava samo jesu li ispunjeni ime i prezime; ti se podaci ne povlače iz Google računa|  |   
+| 10. 11. 2026.; BJ, VC, LS, MC | Upoznavanje sa sučeljem za programski (Python) pristup S3 bucketu | BJ, VC, LS su uspješno podesili .env file i povezali se sa S3 bucketom za upload datoteka; Dogovorili smo se za daljnji rad oko backenda |  |                                        
 
 ## A.2 Plan rada
-
-**Cilj:** Prikazati planirani redoslijed rada i odgovornosti u timu. Prikažite projektne tjedne ili druga kratka razdoblja koja tim koristi, uključujući pripremu za formalne provjere.
-
-**Trenutačni plan:** [Poveznica na GitHub Projects ploču, Gantogram ili održavanu tablicu u nastavku. Navesti osobu zaduženu za ažurnost plana. Odaberite jedan glavni prikaz i navedite tko ga održava ažurnim.]
-
-| Razdoblje/Tjedan | Glavni planirani rad | Odgovorni članovi | Poveznica na zadatke |
-| --- | --- | --- | --- |
-|  |  |  |  |
-
-Ako koristite tablicu, plan vodite na korisnoj tjednoj razini i ažurirajte ga kada se prioriteti promijene. Kratice članova tima definirajte  u A.1 i ovdje ih primjenjujte dosljedno; ako dva člana imaju iste inicijale, proširite kraticu. Plan nije dokaz da je planirani rad dovršen (to dokazuje kod i dokumentacija).
-
-<details>
-<summary><strong>Primjer plana rada</strong></summary>
-
-**Primjer — CrisisMap:** Plan rada obuhvaća razvoj prijava, karte i postavljanja aplikacije. Za svako razdoblje navedeni su glavni zadaci i odgovorni članovi.
-
-| Razdoblje | Glavni planirani rad | Odgovorni članovi | Poveznica na zadatke/opis |
-| --- | --- | --- | --- |
-| Projektni tjedan 6 | Obrazac za prijavu i provjera valjanosti lokacije | AK, LM | Zadataka #21 i #23. |
-| Projektni tjedan 7 | Povezivanje obrasca s API-jem za prijave | EP | Zadatak #25. |
-
-**Čitanje plana:** Kratice štede prostor u sažetom planu; njihove definicije s početka A.1 vrijede u cijelom ovom primjeru. Kada rad kasni, ažurirajte stvarni zadatak i očekivanje u planu; nemojte tvrditi da je nedovršena funkcionalnost završena samo zato što je predviđeni tjedan prošao.
-
-</details>
+[ArtConnect Roadmap](https://github.com/users/matkocrnoja/projects/2)
 
 ## A.3 Aktivnosti i doprinosi članova
 
-**Cilj:** Prikazati koji su članovi radili na važnim projektnim aktivnostima i približan trud koji prijavljuju. Uz implementaciju uključite oblikovanje, dokumentaciju, integraciju, ispitivanje i postavljanje.
-
 | Aktivnost ili rezultat | Član | Prijavljeni sati | Reprezentativni rezultat ili poveznica |
 | --- | --- | --- | --- |
-|  |  |  |  |
+|  Podešavanje početne strukture projekta i početne ER sheme| MC | 1.5h |  |
+|  Uspostava AWS servera i SQL baze podataka| MC | 2h |  |
+|  Izrada projektne specifikacije | MC | 1h | [1-Projekt.md](/docs/1-Projekt.md) |
+|  Specifikacija zahtjeva | BJ, MC, LK | 4.5h | [2-Analiza-zahtjeva.md](/docs/2-Analiza%20zahtjeva.md) |
+|  Izrada sučelja za prijavu i registraciju | AD & MB | 2h |  |
+|  Izrada kostura FastAPI-backenda | BJ & VC | 1+1h |  |
+|  Izrada backenda za prijavu i registraciju | BJ & VC | 8+10h |  |
+|  Izrada navigacijskog okna za Dashboard | AD & MB | 2h |  |
+|  Ažuriranje, održavanje ER dijagrama i usklađivanje SQL-a u production bazi | LS | (kontinuirano, on call) |  |
+|  Specifikacija ER dijagrama u dokumentaciji | LS | 2.5h | [4-Arhitektura-i-oblikovanje/4.3.1](/docs/4-Arhitektura-i-oblikovanje.md#431-er-dijagram-i-model-podataka) |
+|  Izrada funkcionalnosti: Postavke (korisnika) | LS | 6h | |
+|  Izrada sučelja: Moj-portfolio | AD | 5.5h | |
+|  Izrada sučelja: Moje-prilike | MB | 5.5h+ (još nije gotovo) | |
+|  Postavljanje S3 bucketa i test-bencha | MC | 2.5h | |
+|  Izrada backenda za upload medija t.d. se podržava funkcionalnost portfolija i prilika | BJ & VC | 4+2h | |
+|  Izrada obrazaca uporabe | LK | 4.5h | [3-Obrasci-uporabe.md](/docs/3-Obrasci-uporabe.md) |
+|  Izrada reprezentativnog UML dijagram razreda | LK | 2.5h | [4-Arhitektura-i-oblikovanje](/docs/4-Arhitektura-i-oblikovanje.md) |
 
-Koristite aktivnosti specifične za projekt umjesto obaveznog retka za svako poglavlje dokumentacije ili svaki UML dijagram. Tim treba dosljedno bilježiti sate i izbjegavati dvostruko brojanje zajedničkog rada; reprezentativni rezultat objašnjava što je prijavljeni trud proizveo. Sati su samoprijavljena procjena uloženog rada, a ne mjera kvalitete niti zamjena za pregled koda i artefakata.
-
-<details>
-<summary><strong>Primjer aktivnosti i rezultata rada</strong></summary>
-
-**Primjer — CrisisMap:** Tablica razlikuje implementaciju, integraciju i dokumentaciju te svaku aktivnost povezuje s rezultatom.
-
-| Aktivnost ili rezultat | Član | Prijavljeni sati | Reprezentativni rezultat ili poveznica |
-| --- | --- | --- | --- |
-| Ručni unos položaja na karti | AK | 8 | Zadatak #21; promjena klijentskog dijela. |
-| Provjera valjanosti i trajna pohrana prijave | LM | 10 | Zadatak #23; promjena pozadinskog sustava i ispitivanje. |
-| Integracija klijenta i API-ja te javno postavljanje | EP | 7 | Zadatak #25; konfiguracija u `render.yaml` i `dist/` |
-| Obrazac uporabe za podnošenje prijave i provjera odbijenog dopuštenja | NK | 5 | Završene izmjene UC-002 i ispitivanje ST-03. |
-
-**Trud i rezultat:** Završni stupac omogućuje raspravu o doprinosu bez tretiranja velikog broja sati kao dokaza isporuke. Tim može prijaviti stvarno dugotrajan, još neriješen problem integracije kao obavljen rad i iskreno opisati njegov ishod.
-
-</details>
 
 ## A.4 Pregled promjena u repozitoriju
 
-**Cilj:** Prikazati kada su promjene napravljene u repozitoriju i tko ih je napravio, uz napomenu da sam broj zapisa promjena ne mjeri kvalitetu doprinosa.
+![Contributors](/docs/img/Contributors.png)
 
-**Prikaz aktivnosti repozitorija:** [Ugradite ili povežite GitHubov prikaz `Contributors` i generirani graf za projektni repozitorij; navedite razdoblje koje obuhvaća.]
+Pregled promjena najbolje je vidjeti na [ovoj stranici](https://github.com/matkocrnoja/ArtConnect/issues?q=is%3Aissue+state%3Aclosed), sortirajući od najstarijih do najnovijih zadataka.
 
-Graf može pokazati kada su zapisi promjena napravljeni i tko ih je napravio, ali ne prikazuje sav rad na oblikovanju, ispitivanju, integraciji, pregledu ili dokumentaciji. Ako postoji uočljiv nesklad s tablicom aktivnosti, kratko ga objasnite; nemojte iz grafa izvoditi broj sati. Generirani prikaz neka bude vezan uz stvarni repozitorij umjesto da se ručno crta drugi graf.
+Zadatci (kronološki):
+- [Sažimanje količine funkcionalnih zahtjeva](https://github.com/matkocrnoja/ArtConnect/issues/1)
+- [Izrada komponente za registraciju](https://github.com/matkocrnoja/ArtConnect/issues/2)
+- [Registracija koristeći OAuth2.0 (Google)](https://github.com/matkocrnoja/ArtConnect/issues/3)
+- [Dashboard prijavljenog umjetnika](https://github.com/matkocrnoja/ArtConnect/issues/4)
+- [Izrada i održavanje ER dijagrama](https://github.com/matkocrnoja/ArtConnect/issues/5)
+- [Izrada dokumentacije: Obrasci uporabe](https://github.com/matkocrnoja/ArtConnect/issues/6)
+- [Usklađivanje frontenda i backenda (registracija, prijava)](https://github.com/matkocrnoja/ArtConnect/pull/7)
+- [Postavke umjetnika/organizatora](https://github.com/matkocrnoja/ArtConnect/issues/8)
+- [Umjetnik: Moj portfolio - frontend](https://github.com/matkocrnoja/ArtConnect/issues/9)
+- [Umjetnik: Moj portfolio - backend](https://github.com/matkocrnoja/ArtConnect/issues/11)
+
+U zaključnom komentaru ili listi aktivnosti svakog zadatka nalazi se
+- Pripadajuća lista commitova koji su zaslužni za ostvarenje zadataka ili
+- Poveznica na pull request u kojem je zadatak zatvoren
 
 ## A.5 Ključni inženjerski izazovi i rješenja
 
-**Cilj:** Dokumentirati stvarne tehničke i organizacijske prepreke s kojima se tim suočio, poduzete korektivne inženjerske korake te konačni ishod. Odaberite konkretne izazove umjesto općenite pohvale timskog rada.
-
 | Izazov | Poduzeta radnja | Ishod ili preostalo ograničenje |
 | --- | --- | --- |
-|  |  |  |
-
-<details>
-<summary><strong>Rješavanje nesklada formata lokacije</strong></summary>
-
-**Primjer — CrisisMap:**
-
-| Izazov | Poduzeta radnja | Ishod ili preostalo ograničenje |
-| --- | --- | --- |
-| Odabrani položaj na karti prikazivao se u klijentu, ali podnesena prijava nije zadržavala koordinate. | AK i EP usporedile su zahtjev preglednika s poljima lokacije koje očekuje API; AK je uskladila format zahtjeva, a LM je dodao provjeru valjanosti lokacije. | Nova prijava u ovom se scenariju može dohvatiti sa spremljenim položajem; tim povezuje odgovarajuću promjenu integracije i provjeru. |
-
-**Problem, odgovor i ishod:** Svaki se dio može provjeriti u projektu. Rečenica poput „imali smo poteškoće s integracijom i riješili ih timskim radom” ne bi čitatelju rekla što nije radilo ni kako je rješenje promijenjeno.
-
-</details>
+| Spajanje poslužitelja na S3 bucket za datoteke djela. | Na sastanku 10. 11. BJ, VC i LS postavili su `.env` datoteku i povezali se s bucketom; MC je napravio testnu skriptu, a VC upload i kontrolu pristupa datotekama. | Upload radi; S3 je izborna konfiguracija pa poslužitelj bez nje odgovara statusom 503. |
+| Na Windowsu `mimetypes` ne vraća nastavak za `image/webp`, pa su ključevi u S3 bucketu ostajali bez nastavka. | U `s3storage.py` dodan je zaobilazni put koji vrstu `image/webp` rastavlja i uzima zadnji dio. | Datoteke tog formata dobivaju nastavak `webp` na svim platformama. |
+| Zahtjevi su bili preopširni za pregled. | LK i MC spojili su srodne zahtjeve i skratili kriterije (1. 11., vidi odjeljak 2.5). | Zahtjevi u dokumentu 2 sažeti su na 28 funkcijskih. |
+| Spajanjem grana u korijenski direktorij repozitorija dospio je cijeli `node_modules` (141 datoteka, ~60 000 redaka) zajedno s `package.json` izvan frontend projekta. | MC je poništio spajanje (`dee4988`) i uklonio `package.json` i `package-lock.json` iz korijena (`63b8b90`), tako da se ovisnosti instaliraju samo unutar `vite-frontend/`. | U repozitoriju više nema praćenih datoteka iz `node_modules`. Ograničenje: `node_modules` je ignoriran samo u `vite-frontend/.gitignore`; korijen repozitorija nema vlastiti `.gitignore`. |
+| Instalacija backend ovisnosti nije uspijevala na Windows računalima članova tima jer biblioteka `uvloop` ne podržava Windows. | MC je ovisnost označio uvjetno: `uvloop==0.23.0; sys_platform != "win32"` (`f54a0b9`). | `pip install -r requirements.txt` radi na Windowsima i na Linux poslužitelju; na Windowsima se koristi zadana asyncio petlja. |
+| Frontend je imao fiksnu adresu API-ja, a lokalni razvoj (Vite + uvicorn na :8000) i produkcija (nginx) zahtijevaju različite adrese. | MC je u `vite-frontend/src/api/client.ts` uveo odabir adrese prema okruženju (`8eb2ecb`): `http://localhost:8000` u razvoju, `/api` u produkciji, gdje nginx prosljeđuje zahtjeve uvicornu. | Isti kod radi lokalno i na poslužitelju bez ručnih izmjena prije postavljanja. |
+| Ime i prezime povlačili su se iz Google računa, a ti podaci nisu uvijek odgovarali stvarnom imenu korisnika ili su nedostajali. | Na sastanku 3. 11. 2026. odlučeno je da korisnik ime i prezime unosi sam; VC je uklonio preuzimanje tih podataka od Googlea i dodao provjeru na backendu i frontendu (`f55fd07`). LS je kasnije dodao pravilo "samo slova i razmaci” (`74d207c`) te NFC normalizaciju i ograničenja duljine (`fbdee25`). | Ime se provjerava jednako na klijentu i poslužitelju, a baza dodatno ograničava duljinu polja. |
+| U ER modelu i bazi strani ključ između umjetnika i portfolija bio je postavljen u krivom smjeru. | LS je ispravio relaciju u bazi, dodao ograničenja duljine imena i naziva organizacije te ažurirao ER dijagram (`fbdee25`). | Shema baze i ER dijagram u [4.3.1](/docs/4-Arhitektura-i-oblikovanje.md#431-er-dijagram-i-model-podataka) su usklađeni. |
 
 ---
-
->**Završna provjera:** Sastanci navode smislene ishode i odgovorne osobe; plan odražava namjeravani rad; tablica uloženog rada i generirani prikaz repozitorija odnose na ovaj vidljivi projekt; konkretni izazovi povezani su s radnjama i njihovim rezultatima. 
