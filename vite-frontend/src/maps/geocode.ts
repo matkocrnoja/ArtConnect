@@ -1,21 +1,18 @@
-import type { OpportunityLocation } from "../api/types";
+// Koordinate se ne spremaju u bazu (prilike ima samo tekstualne stupce mjesto i adresa),
+// nego se izračunaju iz adrese kad se karta prikazuje.
+export type Koordinate = {
+  lat: number;
+  lng: number;
+};
 
-const mockLokacije: Record<string, OpportunityLocation> = {
-  "unska 3 zagreb": {
-    address: "Unska 3, Zagreb",
-    lat: 45.8003,
-    lng: 15.9708,
-  },
-  "ilica 1 zagreb": {
-    address: "Ilica 1, Zagreb",
-    lat: 45.8131,
-    lng: 15.9775,
-  },
+const mockLokacije: Record<string, Koordinate> = {
+  "unska 3 zagreb": { lat: 45.8003, lng: 15.9708 },
+  "ilica 1 zagreb": { lat: 45.8131, lng: 15.9775 },
 };
 
 export async function geocodeAddress(
   address: string,
-): Promise<OpportunityLocation | null> {
+): Promise<Koordinate | null> {
   // Simulacija kašnjenja geokodiranja.
   await new Promise((resolve) => setTimeout(resolve, 400));
 

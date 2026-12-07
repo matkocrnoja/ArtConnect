@@ -29,8 +29,8 @@ export default function OpportunityView({
     <Container size="md" py="xl">
       <Stack gap="lg">
         <div>
-          <Badge mb="sm">{type.name}</Badge>
-          <Title order={1}>{opportunity.title}</Title>
+          <Badge mb="sm">{type.naziv_vrste}</Badge>
+          <Title order={1}>{opportunity.naziv}</Title>
           <Text c="dimmed" mt="xs">
             Područje umjetnosti: {area.naziv_podrucja}
           </Text>
@@ -40,18 +40,18 @@ export default function OpportunityView({
           <Stack gap="sm">
             <div>
               <Text fw={600}>Rok za prijavu</Text>
-              <Text>{formatDatum(opportunity.applicationDeadline)}</Text>
+              <Text>{formatDatum(opportunity.prijave_do)}</Text>
             </div>
 
             <div>
               <Text fw={600}>Početak događanja</Text>
-              <Text>{formatDatum(opportunity.eventStart)}</Text>
+              <Text>{formatDatum(opportunity.pocetak_dogadanja)}</Text>
             </div>
 
-            {opportunity.eventEnd && (
+            {opportunity.zavrsetak_dogadanja && (
               <div>
                 <Text fw={600}>Završetak događanja</Text>
-                <Text>{formatDatum(opportunity.eventEnd)}</Text>
+                <Text>{formatDatum(opportunity.zavrsetak_dogadanja)}</Text>
               </div>
             )}
           </Stack>
@@ -61,37 +61,42 @@ export default function OpportunityView({
           <Title order={2} size="h3" mb="sm">
             Opis prilike
           </Title>
-          <MarkdownView content={opportunity.content} />
+          <MarkdownView content={opportunity.markdown_opis} />
         </section>
 
-        {opportunity.files.length > 0 && (
+        {opportunity.datoteke.length > 0 && (
           <section>
             <Title order={2} size="h3" mb="sm">
               Privici
             </Title>
             <Stack gap="xs">
-              {opportunity.files.map((file) => (
+              {opportunity.datoteke.map((file) => (
                 <Anchor
                   key={file.id}
                   href={file.url}
-                  download={file.fileName}
+                  download={file.naziv_datoteke}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  {file.fileName}
+                  {file.naziv_datoteke}
                 </Anchor>
               ))}
             </Stack>
           </section>
         )}
 
-        {opportunity.location && (
+        {(opportunity.mjesto || opportunity.adresa) && (
           <section>
             <Title order={2} size="h3" mb="sm">
               Lokacija
             </Title>
-            <Text mb="sm">{opportunity.location.address}</Text>
-            <LocationMap location={opportunity.location} />
+            {opportunity.mjesto && <Text>{opportunity.mjesto}</Text>}
+            {opportunity.adresa && (
+              <>
+                <Text mb="sm">{opportunity.adresa}</Text>
+                <LocationMap adresa={opportunity.adresa} />
+              </>
+            )}
           </section>
         )}
       </Stack>

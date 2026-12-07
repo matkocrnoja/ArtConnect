@@ -70,9 +70,9 @@ export default function PrilikaDetalji() {
     );
   }
 
-  const vrsta = vrste.find((item) => item.id === prilika.typeId);
+  const vrsta = vrste.find((item) => item.sifra_vrste === prilika.sifra_vrste);
   const podrucje = podrucja.find(
-    (item) => item.sifra_podrucja === prilika.areaId,
+    (item) => item.sifra_podrucja === prilika.sifra_podrucja,
   );
 
   if (!vrsta || !podrucje) {

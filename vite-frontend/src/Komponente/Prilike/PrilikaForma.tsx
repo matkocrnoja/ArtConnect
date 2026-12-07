@@ -43,14 +43,16 @@ type OpportunityFormProps = {
   onCancel: () => void;
 };
 
+// Polja forme nose nazive stupaca tablice prilike; datumi su ISO stringovi
+// ("" = nije odabrano).
 type FormValues = {
-  title: string;
-  typeId: string;
-  areaId: string;
-  content: string;
-  applicationDeadline: string;
-  eventStart: string;
-  eventEnd: string;
+  naziv: string;
+  sifra_vrste: string;
+  sifra_podrucja: string;
+  markdown_opis: string;
+  prijave_do: string;
+  pocetak_dogadanja: string;
+  zavrsetak_dogadanja: string;
 };
 
 function datumUISO(vrijednost: Date | string | null): string {
@@ -87,28 +89,28 @@ export default function OpportunityForm({
   const [greskaDatoteka, setGreskaDatoteka] = useState<string | null>(null);
 
   const pocetneVrijednosti: FormValues = {
-    title: "",
-    typeId: "",
-    areaId: "",
-    content: "",
-    applicationDeadline: "",
-    eventStart: "",
-    eventEnd: "",
+    naziv: "",
+    sifra_vrste: "",
+    sifra_podrucja: "",
+    markdown_opis: "",
+    prijave_do: "",
+    pocetak_dogadanja: "",
+    zavrsetak_dogadanja: "",
   };
 
   const form = useForm<FormValues>({
     initialValues: pocetneVrijednosti,
 
     validate: {
-      title: (value) => (!value.trim() ? "Unesi naslov prilike." : null),
+      naziv: (value) => (!value.trim() ? "Unesi naslov prilike." : null),
 
-      typeId: (value) => (value ? null : "Odaberi vrstu prilike."),
+      sifra_vrste: (value) => (value ? null : "Odaberi vrstu prilike."),
 
-      areaId: (value) => (value ? null : "Odaberi umjetničko područje."),
+      sifra_podrucja: (value) => (value ? null : "Odaberi umjetničko područje."),
 
-      content: (value) => (!value.trim() ? "Unesi opis prilike." : null),
+      markdown_opis: (value) => (!value.trim() ? "Unesi opis prilike." : null),
 
-      applicationDeadline: (value) => {
+      prijave_do: (value) => {
         if (!value) {
           return "Odaberi rok prijave.";
         }
@@ -120,10 +122,10 @@ export default function OpportunityForm({
         if (
           mode === "edit" &&
           opportunity &&
-          (opportunity.status === "OTVORENO" ||
-            opportunity.status === "ZATVORENO") &&
+          (opportunity.status === "otvoreno_za_prijave" ||
+            opportunity.status === "prijave_zatvorene") &&
           formIsRokPromijenjen() &&
-          new Date(value) <= new Date(opportunity.applicationDeadline)
+          new Date(value) <= new Date(opportunity.prijave_do)
         ) {
           return "Rok prijave može se samo produžiti.";
         }
@@ -131,14 +133,14 @@ export default function OpportunityForm({
         return null;
       },
 
-      eventStart: (value, values) => {
+      pocetak_dogadanja: (value, values) => {
         if (!value) {
           return "Odaberi početak događanja.";
         }
 
         if (
-          values.applicationDeadline &&
-          new Date(value) < new Date(values.applicationDeadline)
+          values.prijave_do &&
+          new Date(value) < new Date(values.prijave_do)
         ) {
           return "Događanje ne može početi prije roka prijave.";
         }
@@ -146,11 +148,11 @@ export default function OpportunityForm({
         return null;
       },
 
-      eventEnd: (value, values) => {
+      zavrsetak_dogadanja: (value, values) => {
         if (
           value &&
-          values.eventStart &&
-          new Date(value) < new Date(values.eventStart)
+          values.pocetak_dogadanja &&
+          new Date(value) < new Date(values.pocetak_dogadanja)
         ) {
           return "Završetak ne može biti prije početka događanja.";
         }
@@ -161,7 +163,7 @@ export default function OpportunityForm({
   });
 
   function formIsRokPromijenjen() {
-    return form.isDirty("applicationDeadline");
+    return form.isDirty("prijave_do");
   }
 
   useEffect(() => {
@@ -204,13 +206,13 @@ export default function OpportunityForm({
     if (mode !== "edit" || !opportunity) return;
 
     const vrijednosti: FormValues = {
-      title: opportunity.title,
-      typeId: opportunity.typeId,
-      areaId: opportunity.areaId,
-      content: opportunity.content,
-      applicationDeadline: opportunity.applicationDeadline,
-      eventStart: opportunity.eventStart,
-      eventEnd: opportunity.eventEnd ?? "",
+      naziv: opportunity.naziv,
+      sifra_vrste: opportunity.sifra_vrste,
+      sifra_podrucja: opportunity.sifra_podrucja,
+      markdown_opis: opportunity.markdown_opis,
+      prijave_do: opportunity.prijave_do,
+      pocetak_dogadanja: opportunity.pocetak_dogadanja,
+      zavrsetak_dogadanja: opportunity.zavrsetak_dogadanja ?? "",
     };
 
     form.setValues(vrijednosti);
@@ -219,7 +221,7 @@ export default function OpportunityForm({
   }, [mode, opportunity]);
 
   const postojeciPrivitci =
-    opportunity?.files.filter(
+    opportunity?.datoteke.filter(
       (datoteka) => !uklonjeniIdjevi.includes(datoteka.id),
     ) ?? [];
 
@@ -282,15 +284,17 @@ export default function OpportunityForm({
   const rokJeZakljucan =
     mode === "edit" &&
     opportunity &&
-    (opportunity.status === "ODABIR" || opportunity.status === "ZAVRSENO");
+    (opportunity.status === "u_procesu_odabira" ||
+      opportunity.status === "zavrseno");
 
   const rokJeZaProduzenje =
     mode === "edit" &&
     opportunity &&
-    (opportunity.status === "OTVORENO" || opportunity.status === "ZATVORENO");
+    (opportunity.status === "otvoreno_za_prijave" ||
+      opportunity.status === "prijave_zatvorene");
 
   const opisRoka =
-    opportunity?.status === "ZATVORENO"
+    opportunity?.status === "prijave_zatvorene"
       ? "Rok se može produžiti, ali to neće ponovno otvoriti prijave niti promijeniti status prilike."
       : rokJeZaProduzenje
         ? "Rok se može samo produžiti."
@@ -304,59 +308,65 @@ export default function OpportunityForm({
 
       const greske: Partial<Record<keyof FormValues, string>> = {};
 
-      if (promijenjeno("title") && !vrijednosti.title.trim()) {
-        greske.title = "Unesi naslov prilike.";
+      if (promijenjeno("naziv") && !vrijednosti.naziv.trim()) {
+        greske.naziv = "Unesi naslov prilike.";
       }
 
-      if (promijenjeno("typeId") && !vrijednosti.typeId) {
-        greske.typeId = "Odaberi vrstu prilike.";
+      if (promijenjeno("sifra_vrste") && !vrijednosti.sifra_vrste) {
+        greske.sifra_vrste = "Odaberi vrstu prilike.";
       }
 
-      if (promijenjeno("areaId") && !vrijednosti.areaId) {
-        greske.areaId = "Odaberi umjetničko područje.";
+      if (promijenjeno("sifra_podrucja") && !vrijednosti.sifra_podrucja) {
+        greske.sifra_podrucja = "Odaberi umjetničko područje.";
       }
 
-      if (promijenjeno("content") && !vrijednosti.content.trim()) {
-        greske.content = "Unesi opis prilike.";
+      if (promijenjeno("markdown_opis") && !vrijednosti.markdown_opis.trim()) {
+        greske.markdown_opis = "Unesi opis prilike.";
       }
 
-      if (promijenjeno("applicationDeadline")) {
-        if (!vrijednosti.applicationDeadline) {
-          greske.applicationDeadline = "Odaberi rok prijave.";
+      if (promijenjeno("prijave_do")) {
+        if (!vrijednosti.prijave_do) {
+          greske.prijave_do = "Odaberi rok prijave.";
         } else {
-          const noviRok = new Date(vrijednosti.applicationDeadline);
+          const noviRok = new Date(vrijednosti.prijave_do);
 
           if (noviRok <= new Date()) {
-            greske.applicationDeadline = "Rok prijave mora biti u budućnosti.";
+            greske.prijave_do = "Rok prijave mora biti u budućnosti.";
           } else if (
-            (opportunity.status === "OTVORENO" ||
-              opportunity.status === "ZATVORENO") &&
-            noviRok <= new Date(opportunity.applicationDeadline)
+            (opportunity.status === "otvoreno_za_prijave" ||
+              opportunity.status === "prijave_zatvorene") &&
+            noviRok <= new Date(opportunity.prijave_do)
           ) {
-            greske.applicationDeadline = "Rok prijave može se samo produžiti.";
+            greske.prijave_do = "Rok prijave može se samo produžiti.";
           }
         }
       }
 
-      if (promijenjeno("applicationDeadline") || promijenjeno("eventStart")) {
-        if (!vrijednosti.eventStart) {
-          greske.eventStart = "Odaberi početak događanja.";
+      if (promijenjeno("prijave_do") || promijenjeno("pocetak_dogadanja")) {
+        if (!vrijednosti.pocetak_dogadanja) {
+          greske.pocetak_dogadanja = "Odaberi početak događanja.";
         } else if (
-          vrijednosti.applicationDeadline &&
-          new Date(vrijednosti.eventStart) <
-            new Date(vrijednosti.applicationDeadline)
+          vrijednosti.prijave_do &&
+          new Date(vrijednosti.pocetak_dogadanja) <
+            new Date(vrijednosti.prijave_do)
         ) {
-          greske.eventStart = "Događanje ne može početi prije roka prijave.";
+          greske.pocetak_dogadanja =
+            "Događanje ne može početi prije roka prijave.";
         }
       }
 
-      if (promijenjeno("eventStart") || promijenjeno("eventEnd")) {
+      if (
+        promijenjeno("pocetak_dogadanja") ||
+        promijenjeno("zavrsetak_dogadanja")
+      ) {
         if (
-          vrijednosti.eventEnd &&
-          vrijednosti.eventStart &&
-          new Date(vrijednosti.eventEnd) < new Date(vrijednosti.eventStart)
+          vrijednosti.zavrsetak_dogadanja &&
+          vrijednosti.pocetak_dogadanja &&
+          new Date(vrijednosti.zavrsetak_dogadanja) <
+            new Date(vrijednosti.pocetak_dogadanja)
         ) {
-          greske.eventEnd = "Završetak ne može biti prije početka događanja.";
+          greske.zavrsetak_dogadanja =
+            "Završetak ne može biti prije početka događanja.";
         }
       }
 
@@ -370,14 +380,16 @@ export default function OpportunityForm({
     setSpremanje(true);
 
     const podaci: OpportunityInput = {
-      title: vrijednosti.title.trim(),
-      typeId: vrijednosti.typeId,
-      areaId: vrijednosti.areaId,
-      content: vrijednosti.content,
-      applicationDeadline: vrijednosti.applicationDeadline,
-      eventStart: vrijednosti.eventStart,
-      eventEnd: vrijednosti.eventEnd || null,
-      location: opportunity?.location ?? null,
+      naziv: vrijednosti.naziv.trim(),
+      sifra_vrste: vrijednosti.sifra_vrste,
+      sifra_podrucja: vrijednosti.sifra_podrucja,
+      markdown_opis: vrijednosti.markdown_opis,
+      prijave_do: vrijednosti.prijave_do,
+      pocetak_dogadanja: vrijednosti.pocetak_dogadanja,
+      zavrsetak_dogadanja: vrijednosti.zavrsetak_dogadanja || null,
+      // Forma nema polja za mjesto i adresu; postojeće vrijednosti se zadržavaju.
+      mjesto: opportunity?.mjesto ?? null,
+      adresa: opportunity?.adresa ?? null,
     };
 
     try {
@@ -426,20 +438,20 @@ export default function OpportunityForm({
               label="Naslov prilike"
               placeholder="Unesi naslov"
               required
-              {...form.getInputProps("title")}
+              {...form.getInputProps("naziv")}
             />
 
             <Select
               label="Vrsta prilike"
               placeholder="Odaberi vrstu"
               data={vrste.map((vrsta) => ({
-                value: vrsta.id,
-                label: vrsta.name,
+                value: vrsta.sifra_vrste,
+                label: vrsta.naziv_vrste,
               }))}
               required
               searchable
               disabled={ucitavanje}
-              {...form.getInputProps("typeId")}
+              {...form.getInputProps("sifra_vrste")}
             />
 
             <Select
@@ -452,7 +464,7 @@ export default function OpportunityForm({
               required
               searchable
               disabled={ucitavanje}
-              {...form.getInputProps("areaId")}
+              {...form.getInputProps("sifra_podrucja")}
             />
 
             <DateTimePicker
@@ -465,17 +477,17 @@ export default function OpportunityForm({
               description={opisRoka}
               minDate={
                 rokJeZaProduzenje && opportunity
-                  ? new Date(opportunity.applicationDeadline)
+                  ? new Date(opportunity.prijave_do)
                   : new Date()
               }
-              value={datumUFormu(form.values.applicationDeadline)}
+              value={datumUFormu(form.values.prijave_do)}
               onChange={(value) => {
-                form.setFieldValue("applicationDeadline", datumUISO(value));
+                form.setFieldValue("prijave_do", datumUISO(value));
 
-                form.clearFieldError("applicationDeadline");
-                form.clearFieldError("eventStart");
+                form.clearFieldError("prijave_do");
+                form.clearFieldError("pocetak_dogadanja");
               }}
-              error={form.errors.applicationDeadline}
+              error={form.errors.prijave_do}
             />
 
             <DateTimePicker
@@ -484,14 +496,14 @@ export default function OpportunityForm({
               valueFormat="DD.MM.YYYY. HH:mm"
               clearable
               required
-              value={datumUFormu(form.values.eventStart)}
+              value={datumUFormu(form.values.pocetak_dogadanja)}
               onChange={(value) => {
-                form.setFieldValue("eventStart", datumUISO(value));
+                form.setFieldValue("pocetak_dogadanja", datumUISO(value));
 
-                form.clearFieldError("eventStart");
-                form.clearFieldError("eventEnd");
+                form.clearFieldError("pocetak_dogadanja");
+                form.clearFieldError("zavrsetak_dogadanja");
               }}
-              error={form.errors.eventStart}
+              error={form.errors.pocetak_dogadanja}
             />
 
             <DateTimePicker
@@ -499,13 +511,13 @@ export default function OpportunityForm({
               placeholder="Odaberi datum i vrijeme"
               valueFormat="DD.MM.YYYY. HH:mm"
               clearable
-              value={datumUFormu(form.values.eventEnd)}
+              value={datumUFormu(form.values.zavrsetak_dogadanja)}
               onChange={(value) => {
-                form.setFieldValue("eventEnd", datumUISO(value));
+                form.setFieldValue("zavrsetak_dogadanja", datumUISO(value));
 
-                form.clearFieldError("eventEnd");
+                form.clearFieldError("zavrsetak_dogadanja");
               }}
-              error={form.errors.eventEnd}
+              error={form.errors.zavrsetak_dogadanja}
             />
 
             <Textarea
@@ -514,7 +526,7 @@ export default function OpportunityForm({
               minRows={10}
               autosize
               required
-              {...form.getInputProps("content")}
+              {...form.getInputProps("markdown_opis")}
             />
 
             <Stack gap="xs">
@@ -545,16 +557,13 @@ export default function OpportunityForm({
 
               {postojeciPrivitci.map((datoteka) => (
                 <Group key={datoteka.id} justify="space-between">
-                  <Text size="sm">
-                    {datoteka.fileName} (
-                    {(datoteka.sizeBytes / 1024 / 1024).toFixed(2)} MB)
-                  </Text>
+                  <Text size="sm">{datoteka.naziv_datoteke}</Text>
 
                   <ActionIcon
                     type="button"
                     color="red"
                     variant="subtle"
-                    aria-label={`Ukloni ${datoteka.fileName}`}
+                    aria-label={`Ukloni ${datoteka.naziv_datoteke}`}
                     onClick={() => ukloniPostojecuDatoteku(datoteka.id)}
                   >
                     <IconX size={16} />

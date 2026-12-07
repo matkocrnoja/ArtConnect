@@ -36,24 +36,31 @@ export interface PostavkeMedia {
   max_br_privitaka: number;
 }
 
-export type OpportunityStatus =
-  | "PRIPREMA" // "Priprema"
-  | "OTVORENO" // "Otvoreno za prijave"
-  | "ZATVORENO" // "Prijave zatvorene"
-  | "ODABIR" // "U procesu odabira"
-  | "ZAVRSENO"; // "Završeno"
+// Tipovi prilika prate db-sql/4_prilike.sql: nazivi polja su nazivi stupaca,
+// uuid i timestamptz dolaze kao string (timestamptz u ISO 8601 formatu).
 
+// ENUM status_prilike
+export type OpportunityStatus =
+  | "priprema"
+  | "otvoreno_za_prijave"
+  | "prijave_zatvorene"
+  | "u_procesu_odabira"
+  | "zavrseno";
+
+// Tablica vrste_prilika
 export type OpportunityType = {
-  id: string;
-  name: string;
+  sifra_vrste: string;
+  naziv_vrste: string;
+  aktivno: boolean;
 };
 
+// Tablica datoteke_prilike
 export type OpportunityFile = {
   id: string;
-  fileName: string;
-  mimeType: string; // dopušteni tipovi dolaze iz usePostavkeMedia()
-  sizeBytes: number;
-  url: string;
+  prilika_id: string;
+  naziv_datoteke: string;
+  mime_tip: string; // dopušteni tipovi dolaze iz usePostavkeMedia()
+  url: string; // nije stupac: putanja objekta izvodi se iz retka, API vraća poveznicu
 };
 
 // Ime izvorne datoteke se ne pohranjuje; datoteku identificira id (S3 ključ),
@@ -65,39 +72,41 @@ export type ArtworkFile = {
   url: string;
 };
 
-export type OpportunityLocation = {
-  address: string; // formatirana adresa iz geokodiranja
-  lat: number;
-  lng: number;
-};
-
+// Tablica prilike, uz datoteke iz datoteke_prilike
 export type Opportunity = {
   id: string;
-  title: string;
-  typeId: string;
-  areaId: string; // ID iz req('/podrucja')
-  content: string; // Markdown
-  applicationDeadline: string; // ISO 8601
-  eventStart: string; // ISO 8601
-  eventEnd: string | null; // ISO 8601
-  location: OpportunityLocation | null;
+  organizator_id: string;
+  sifra_vrste: string; // vrste_prilika.sifra_vrste
+  sifra_podrucja: string; // podrucja_djelovanja.sifra_podrucja
+  naziv: string;
+  markdown_opis: string;
+  prijave_do: string;
+  pocetak_dogadanja: string; // >= prijave_do
+  zavrsetak_dogadanja: string | null; // NULL ili >= pocetak_dogadanja
+  mjesto: string | null;
+  adresa: string | null;
   status: OpportunityStatus;
-  applicationCount: number; // bez povučenih prijava
-  files: OpportunityFile[];
-  createdAt: string;
-  updatedAt: string;
+  trenutak_izrade: string;
+  trenutak_objave: string | null;
+  uklonjeno_zbog: string | null; // NULL = nije uklonjeno
+  datoteke: OpportunityFile[];
+  broj_prijava: number; // nije stupac: izvedeni broj prijava (bez povučenih)
 };
 
-export type OpportunityInput = {
-  title: string;
-  typeId: string;
-  areaId: string;
-  content: string;
-  applicationDeadline: string;
-  eventStart: string;
-  eventEnd: string | null;
-  location: OpportunityLocation | null;
-};
+// Stupci prilike koje organizator unosi. id, organizator_id, status i trenutci
+// postavlja backend.
+export type OpportunityInput = Pick<
+  Opportunity,
+  | "sifra_vrste"
+  | "sifra_podrucja"
+  | "naziv"
+  | "markdown_opis"
+  | "prijave_do"
+  | "pocetak_dogadanja"
+  | "zavrsetak_dogadanja"
+  | "mjesto"
+  | "adresa"
+>;
 
 export type ArtArea = {
   sifra_podrucja: string;

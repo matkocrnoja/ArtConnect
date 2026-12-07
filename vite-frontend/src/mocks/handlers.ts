@@ -1,11 +1,30 @@
 import { http, HttpResponse, delay } from "msw";
-import { mockOpportunities, mockOpportunityTypes } from "./data";
-import type { Opportunity, OpportunityInput } from "../api/types";
+import {
+  MOCK_ORGANIZATOR_ID,
+  mockOpportunities,
+  mockOpportunityTypes,
+} from "./data";
+import type {
+  Opportunity,
+  OpportunityFile,
+  OpportunityInput,
+} from "../api/types";
 
 const API_URL = import.meta.env.DEV ? "http://localhost:8000" : "/api";
 
 function createId() {
   return crypto.randomUUID();
+}
+
+// Redak datoteke_prilike (+ izvedeni url) za prenesenu datoteku.
+function novaDatoteka(prilikaId: string, file: File): OpportunityFile {
+  return {
+    id: createId(),
+    prilika_id: prilikaId,
+    naziv_datoteke: file.name,
+    mime_tip: file.type,
+    url: URL.createObjectURL(file),
+  };
 }
 
 // Redoslijed je bitan: MSW koristi prvi handler koji odgovara, pa statične putanje
@@ -68,20 +87,19 @@ export const handlers = [
       .getAll("files")
       .filter((file): file is File => file instanceof File);
 
+    const id = createId();
+
+    // Zadane vrijednosti kao u tablici prilike (status DEFAULT 'priprema', trenutak_izrade DEFAULT now()).
     const newOpportunity: Opportunity = {
       ...data,
-      id: createId(),
-      status: "PRIPREMA",
-      applicationCount: 0,
-      files: files.map((file) => ({
-        id: createId(),
-        fileName: file.name,
-        mimeType: file.type,
-        sizeBytes: file.size,
-        url: URL.createObjectURL(file),
-      })),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      id,
+      organizator_id: MOCK_ORGANIZATOR_ID,
+      status: "priprema",
+      trenutak_izrade: new Date().toISOString(),
+      trenutak_objave: null,
+      uklonjeno_zbog: null,
+      datoteke: files.map((file) => novaDatoteka(id, file)),
+      broj_prijava: 0,
     };
 
     mockOpportunities.unshift(newOpportunity);
@@ -138,17 +156,12 @@ export const handlers = [
     const updatedOpportunity: Opportunity = {
       ...existing,
       ...data,
-      files: [
-        ...existing.files.filter((file) => !removedFileIds.includes(file.id)),
-        ...newFiles.map((file) => ({
-          id: createId(),
-          fileName: file.name,
-          mimeType: file.type,
-          sizeBytes: file.size,
-          url: URL.createObjectURL(file),
-        })),
+      datoteke: [
+        ...existing.datoteke.filter(
+          (file) => !removedFileIds.includes(file.id),
+        ),
+        ...newFiles.map((file) => novaDatoteka(existing.id, file)),
       ],
-      updatedAt: new Date().toISOString(),
     };
 
     mockOpportunities[opportunityIndex] = updatedOpportunity;
@@ -173,12 +186,12 @@ export const handlers = [
 
     const opportunity = mockOpportunities[opportunityIndex];
 
-    if (opportunity.applicationCount > 0) {
+    if (opportunity.broj_prijava > 0) {
       return HttpResponse.json(
         {
           status: 409,
           code: "OPPORTUNITY_HAS_APPLICATIONS",
-          applicationCount: opportunity.applicationCount,
+          applicationCount: opportunity.broj_prijava,
         },
         { status: 409 },
       );

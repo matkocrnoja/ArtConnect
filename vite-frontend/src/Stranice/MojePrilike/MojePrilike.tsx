@@ -31,11 +31,11 @@ import {
 import HeaderTabs from "../../Komponente/HeaderTabs/HeaderTabs";
 
 const statusi: Record<OpportunityStatus, { label: string; color: string }> = {
-  PRIPREMA: { label: "Priprema", color: "gray" },
-  OTVORENO: { label: "Otvoreno za prijave", color: "green" },
-  ZATVORENO: { label: "Prijave zatvorene", color: "orange" },
-  ODABIR: { label: "U procesu odabira", color: "blue" },
-  ZAVRSENO: { label: "Završeno", color: "dark" },
+  priprema: { label: "Priprema", color: "gray" },
+  otvoreno_za_prijave: { label: "Otvoreno za prijave", color: "green" },
+  prijave_zatvorene: { label: "Prijave zatvorene", color: "orange" },
+  u_procesu_odabira: { label: "U procesu odabira", color: "blue" },
+  zavrseno: { label: "Završeno", color: "dark" },
 };
 
 function formatirajDatum(datum: string): string {
@@ -86,15 +86,15 @@ export default function MojePrilike() {
   }, []);
 
   async function obrisiPriliku(prilika: Opportunity) {
-    if (prilika.applicationCount > 0) {
+    if (prilika.broj_prijava > 0) {
       showError(
-        `Prilika ima ${prilika.applicationCount} prijava i ne može se obrisati.`,
+        `Prilika ima ${prilika.broj_prijava} prijava i ne može se obrisati.`,
       );
       return;
     }
 
     const potvrda = window.confirm(
-      `Želiš li zaista obrisati priliku "${prilika.title}"?`,
+      `Želiš li zaista obrisati priliku "${prilika.naziv}"?`,
     );
 
     if (!potvrda) return;
@@ -114,17 +114,18 @@ export default function MojePrilike() {
     }
   }
 
-  function nazivPodrucja(areaId: string): string {
-   return (
+  function nazivPodrucja(sifraPodrucja: string): string {
+    return (
       podrucja.find(
-         (podrucje) => podrucje.sifra_podrucja === areaId,
+        (podrucje) => podrucje.sifra_podrucja === sifraPodrucja,
       )?.naziv_podrucja ?? "Nepoznato područje"
-   );
+    );
   }
 
-  function nazivVrste(typeId: string): string {
+  function nazivVrste(sifraVrste: string): string {
     return (
-      vrste.find((vrsta) => vrsta.id === typeId)?.name ?? "Nepoznata vrsta"
+      vrste.find((vrsta) => vrsta.sifra_vrste === sifraVrste)?.naziv_vrste ??
+      "Nepoznata vrsta"
     );
   }
 
@@ -188,37 +189,38 @@ export default function MojePrilike() {
                         onClick={() => navigate(`/prilike/${prilika.id}`)}
                         ta="left"
                       >
-                        {prilika.title}
+                        {prilika.naziv}
                       </Anchor>
                     </Title>
 
                     <Text size="sm">
-                      <strong>Vrsta:</strong> {nazivVrste(prilika.typeId)}
+                      <strong>Vrsta:</strong> {nazivVrste(prilika.sifra_vrste)}
                     </Text>
 
                     <Text size="sm">
-                      <strong>Područje:</strong> {nazivPodrucja(prilika.areaId)}
+                      <strong>Područje:</strong>{" "}
+                      {nazivPodrucja(prilika.sifra_podrucja)}
                     </Text>
 
                     <Text size="sm">
                       <strong>Rok prijave:</strong>{" "}
-                      {formatirajDatum(prilika.applicationDeadline)}
+                      {formatirajDatum(prilika.prijave_do)}
                     </Text>
 
                     <Text size="sm">
                       <strong>Početak događanja:</strong>{" "}
-                      {formatirajDatum(prilika.eventStart)}
+                      {formatirajDatum(prilika.pocetak_dogadanja)}
                     </Text>
 
-                    {prilika.eventEnd && (
+                    {prilika.zavrsetak_dogadanja && (
                       <Text size="sm">
                         <strong>Završetak događanja:</strong>{" "}
-                        {formatirajDatum(prilika.eventEnd)}
+                        {formatirajDatum(prilika.zavrsetak_dogadanja)}
                       </Text>
                     )}
 
                     <Text size="sm">
-                      Broj prijava: <strong>{prilika.applicationCount}</strong>
+                      Broj prijava: <strong>{prilika.broj_prijava}</strong>
                     </Text>
 
                     <Group grow mt="sm">
@@ -234,14 +236,14 @@ export default function MojePrilike() {
                       <Button
                         color="red"
                         variant="light"
-                        disabled={prilika.applicationCount > 0}
+                        disabled={prilika.broj_prijava > 0}
                         onClick={() => void obrisiPriliku(prilika)}
                       >
                         Obriši
                       </Button>
                     </Group>
 
-                    {prilika.applicationCount > 0 && (
+                    {prilika.broj_prijava > 0 && (
                       <Text size="xs" c="dimmed">
                         Prilika ima prijave i ne može se obrisati.
                       </Text>
