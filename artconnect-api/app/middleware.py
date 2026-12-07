@@ -64,7 +64,7 @@ def provjeri_pristup_datoteci(
 ) -> str:
     datoteka = db.execute(
         text("""
-            SELECT dd.mime_tip, d.javno, d.uklonjeno_u
+            SELECT dd.mime_tip, d.javno, d.uklonjeno_zbog
             FROM datoteke_djela dd
             JOIN djela d ON d.id = dd.djelo_id
             WHERE dd.id = :datoteka_id
@@ -78,7 +78,7 @@ def provjeri_pristup_datoteci(
 
     # usporedba dohvacenih podataka sa korisnikom koji im pokušava pristupiti
     vlasnik = trenutni.uloga == Uloga.umjetnik and trenutni.korisnik.id == umjetnik_id
-    javno_dostupno = datoteka.javno and datoteka.uklonjeno_u is None
+    javno_dostupno = datoteka.javno and datoteka.uklonjeno_zbog is None
 
     # Osoba koja pristupa datoteci mora biti vlasnik ili ona mora biti javno dostupna
     if not vlasnik and not javno_dostupno:

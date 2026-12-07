@@ -32,9 +32,8 @@ export interface ProfilOrganizatora {
 
 export interface PostavkeMedia {
   mime_types: string[];
-  max_velicina_datoteke_mb: number,
-  max_datoteka_po_djelu: number
-  max_privitaka_po_prilici: number
+  max_velicina_datoteke_mb: number;
+  max_br_privitaka: number;
 }
 
 // Ime izvorne datoteke se ne pohranjuje; datoteku identificira id (S3 ključ),

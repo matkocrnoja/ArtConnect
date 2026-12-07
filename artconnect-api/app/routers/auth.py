@@ -82,9 +82,8 @@ def novi_umjetnik(db: Session, podaci: Registracija, zajednicko: dict) -> uuid.U
     podrucja = provjeri_podrucja(db, set(podaci.sifre_podrucja))
     poveznice = ocisti_poveznice(podaci.poveznice)
 
-    # umjetnik mora postojati prije portfolija jer je portfolio.umjetnik_id strani ključ na umjetnici.id
-
-    #unos za umjetnici; id generira baza
+    # unos za umjetnici; id generira baza. Biografija i opis portfolija su stupci
+    # umjetnici.portfolio_biografija i umjetnici.portfolio_opis (NULL dok ih umjetnik ne unese).
     korisnik_id = db.execute(
         text("""
             INSERT INTO umjetnici (google_subject_id, email, ime_prezime, poveznice)
@@ -93,12 +92,6 @@ def novi_umjetnik(db: Session, podaci: Registracija, zajednicko: dict) -> uuid.U
         """),
         {**zajednicko, "poveznice": poveznice},
     ).scalar_one()
-
-    # unos za portfolio, s istim id-om kao umjetnik
-    db.execute(
-        text("INSERT INTO portfolio (umjetnik_id) VALUES (:umjetnik_id)"),
-        {"umjetnik_id": korisnik_id},
-    )
 
     #unos za umjetnici_podrucja
     db.execute(

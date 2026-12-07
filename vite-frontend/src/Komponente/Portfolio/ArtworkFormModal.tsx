@@ -50,7 +50,7 @@ export default function ArtworkFormModal({ artwork, onClose, onSaved }: Props) {
     const postavke = usePostavkeMedia();
 
     const limiti = {
-        maxFilesPerArtwork: postavke?.max_datoteka_po_djelu ?? 3,
+        maxFilesPerArtwork: postavke?.max_br_privitaka ?? 3,
         maxFileSizeMb: postavke?.max_velicina_datoteke_mb ?? 5,
         mimeTypes: postavke?.mime_types ?? [],
     };

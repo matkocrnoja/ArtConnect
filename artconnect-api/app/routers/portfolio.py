@@ -73,7 +73,7 @@ def vlastito_djelo(
     djelo = db.execute(
         text("""
             SELECT * FROM djela
-            WHERE id = :djelo_id AND umjetnik_id = :umjetnik_id AND uklonjeno_u IS NULL
+            WHERE id = :djelo_id AND umjetnik_id = :umjetnik_id AND uklonjeno_zbog IS NULL
         """),
         {"djelo_id": djelo_id, "umjetnik_id": trenutni.korisnik.id},
     ).first()
@@ -148,7 +148,7 @@ def cijeli_artwork(db: Session, djelo: Row) -> dict:
 
 def provjeri_privitke(privitci: list[UploadFile], postavke: PostavkeMedia, postojece: int):
     """Iste provjere i oblici grešaka kao u media.upload_privitaka."""
-    if postojece + len(privitci) > postavke.max_datoteka_po_djelu:
+    if postojece + len(privitci) > postavke.max_br_privitaka:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "previse_privitaka")
 
     max_velicina_bytes = postavke.max_velicina_datoteke_mb * 1024 * 1024
@@ -208,14 +208,14 @@ def dohvati_portfolio(
     db: Session = Depends(get_db),
 ):
     profil = db.execute(
-        text("SELECT biografija, opis FROM portfolio WHERE umjetnik_id = :umjetnik_id"),
+        text("SELECT portfolio_biografija, portfolio_opis FROM umjetnici WHERE id = :umjetnik_id"),
         {"umjetnik_id": trenutni.korisnik.id},
     ).first()
 
     djela = db.execute(
         text("""
             SELECT * FROM djela
-            WHERE umjetnik_id = :umjetnik_id AND uklonjeno_u IS NULL
+            WHERE umjetnik_id = :umjetnik_id AND uklonjeno_zbog IS NULL
             ORDER BY trenutak_izrade DESC
         """),
         {"umjetnik_id": trenutni.korisnik.id},
@@ -248,10 +248,10 @@ def dohvati_portfolio(
     biografija = ""
     opis_umjetnosti = ""
     if profil is not None:
-        if profil.biografija is not None:
-            biografija = profil.biografija
-        if profil.opis is not None:
-            opis_umjetnosti = profil.opis
+        if profil.portfolio_biografija is not None:
+            biografija = profil.portfolio_biografija
+        if profil.portfolio_opis is not None:
+            opis_umjetnosti = profil.portfolio_opis
 
     return {
         "biography": biografija,
@@ -271,8 +271,9 @@ def uredi_profil(
 
     db.execute(
         text("""
-            UPDATE portfolio SET biografija = :biografija, opis = :opis
-            WHERE umjetnik_id = :umjetnik_id
+            UPDATE umjetnici
+            SET portfolio_biografija = :biografija, portfolio_opis = :opis
+            WHERE id = :umjetnik_id
         """),
         {
             "biografija": podaci.biography,
@@ -430,7 +431,7 @@ def obrisi_djelo(
             JOIN prilike pr ON pr.id = p.prilika_id
             WHERE pd.djelo_id = :djelo_id
               AND p.status IN :statusi
-              AND pr.uklonjeno_u IS NULL
+              AND pr.uklonjeno_zbog IS NULL
         """).bindparams(bindparam("statusi", expanding=True)),
         {"djelo_id": djelo.id, "statusi": list(AKTIVNI_STATUSI_PRIJAVE)},
     ).all()
@@ -452,7 +453,7 @@ def obrisi_djelo(
     # a javni pristup datotekama blokira provjeri_pristup_datoteci.
     db.execute(
         text("""
-            UPDATE djela SET uklonjeno_u = now(), razlog_uklanjanja = 'uklonio_umjetnik'
+            UPDATE djela SET uklonjeno_zbog = 'uklonio_umjetnik'
             WHERE id = :djelo_id
         """),
         {"djelo_id": djelo.id},

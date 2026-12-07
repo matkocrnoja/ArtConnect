@@ -115,7 +115,7 @@ export async function deleteArtwork(id: string): Promise<void> {
 export function getUploadLimits(postavke: PostavkeMedia | null): UploadLimits | null {
     if (!postavke) return null;
     return {
-        maxFilesPerArtwork: postavke.max_datoteka_po_djelu,
+        maxFilesPerArtwork: postavke.max_br_privitaka,
         maxFileSizeMb: postavke.max_velicina_datoteke_mb,
     };
 }

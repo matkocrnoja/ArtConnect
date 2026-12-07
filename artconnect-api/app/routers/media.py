@@ -19,27 +19,26 @@ router = APIRouter(prefix="/media", tags=["media"])
 class PostavkeMedia:
     mime_types: list[str]
     max_velicina_datoteke_mb: int
-    max_datoteka_po_djelu: int
-    max_privitaka_po_prilici: int
+    max_br_privitaka: int
 
-# Funkcija kojom se u frontend šalju aktualni podatci o formatu medija koji se prihvaćaju
+# Funkcija kojom se u frontend šalju aktualni podatci o formatu medija koji se prihvaćaju.
+# Dozvoljeni mime tipovi dolaze isključivo iz postavke_sustava.mime_types (baza nema CHECK
+# na datoteke_djela.mime_tip), pa se upload provjerava samo prema ovom popisu.
 @router.get("/settings", status_code=status.HTTP_200_OK)
 def dohvati_postavke_media(db: Session = Depends(get_db)) -> PostavkeMedia:
     redovi = db.execute(
         text("""
             SELECT kljuc, vrijednost FROM postavke_sustava
-            WHERE kljuc IN ('mime_types', 'max_velicina_datoteke_mb',
-                            'max_datoteka_po_djelu', 'max_privitaka_po_prilici')
+            WHERE kljuc IN ('mime_types', 'max_velicina_datoteke_mb', 'max_br_privitaka')
         """)
     )
     postavke = {r.kljuc: r.vrijednost for r in redovi}
 
     return PostavkeMedia(
-        # mime_types je npr. "image/png,image/jpeg,image/webp"
+        # mime_types je popis odvojen zarezom, npr. "image/png,image/jpeg,application/pdf"
         mime_types=[t.strip() for t in postavke["mime_types"].split(",") if t.strip()],
         max_velicina_datoteke_mb=int(postavke["max_velicina_datoteke_mb"]),
-        max_datoteka_po_djelu=int(postavke["max_datoteka_po_djelu"]),
-        max_privitaka_po_prilici=int(postavke["max_privitaka_po_prilici"]),
+        max_br_privitaka=int(postavke["max_br_privitaka"]),
     )
 
 # POST metoda za objavu datoteka u bucket
@@ -58,7 +57,7 @@ def upload_privitaka(
     ).scalar_one()
 
     # Provjera zadovoljavaju li datoteke limite
-    if postojece + len(privitci) > postavke.max_datoteka_po_djelu:
+    if postojece + len(privitci) > postavke.max_br_privitaka:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "previse_privitaka")
 
     max_velicina_bytes = postavke.max_velicina_datoteke_mb * 1024 * 1024
