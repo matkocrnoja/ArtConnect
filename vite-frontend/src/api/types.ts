@@ -2,7 +2,7 @@ export interface Korisnik {
   id: string;
   ime_prezime: string;
   email: string;
-  uloga: 'umjetnik' | 'organizator' | 'administrator';
+  uloga: "umjetnik" | "organizator" | "administrator";
   ovjeren?: boolean; // samo za organizatora
 }
 
@@ -36,6 +36,33 @@ export interface PostavkeMedia {
   max_br_privitaka: number;
 }
 
+// Tipovi prilika prate db-sql/4_prilike.sql: nazivi polja su nazivi stupaca,
+// uuid i timestamptz dolaze kao string (timestamptz u ISO 8601 formatu).
+
+// ENUM status_prilike
+export type OpportunityStatus =
+  | "priprema"
+  | "otvoreno_za_prijave"
+  | "prijave_zatvorene"
+  | "u_procesu_odabira"
+  | "zavrseno";
+
+// Tablica vrste_prilika
+export type OpportunityType = {
+  sifra_vrste: string;
+  naziv_vrste: string;
+  aktivno: boolean;
+};
+
+// Tablica datoteke_prilike
+export type OpportunityFile = {
+  id: string;
+  prilika_id: string;
+  naziv_datoteke: string;
+  mime_tip: string; // dopušteni tipovi dolaze iz usePostavkeMedia()
+  url: string; // nije stupac: putanja objekta izvodi se iz retka, API vraća poveznicu
+};
+
 // Ime izvorne datoteke se ne pohranjuje; datoteku identificira id (S3 ključ),
 // a veličinu backend čita iz S3 (0 ako S3 trenutno nije dostupan).
 export type ArtworkFile = {
@@ -45,6 +72,50 @@ export type ArtworkFile = {
   url: string;
 };
 
+// Tablica prilike, uz datoteke iz datoteke_prilike
+export type Opportunity = {
+  id: string;
+  organizator_id: string;
+  sifra_vrste: string; // vrste_prilika.sifra_vrste
+  sifra_podrucja: string; // podrucja_djelovanja.sifra_podrucja
+  naziv: string;
+  markdown_opis: string;
+  prijave_do: string;
+  pocetak_dogadanja: string; // >= prijave_do
+  zavrsetak_dogadanja: string | null; // NULL ili >= pocetak_dogadanja
+  mjesto: string | null;
+  adresa: string | null; // formatirana adresa iz geokodera
+  geo_sirina: number | null; // lat; NULL zajedno s geo_duzina, a postoji samo uz adresu
+  geo_duzina: number | null; // lng
+  status: OpportunityStatus;
+  trenutak_izrade: string;
+  trenutak_objave: string | null;
+  uklonjeno_zbog: string | null; // NULL = nije uklonjeno
+  datoteke: OpportunityFile[];
+  broj_prijava: number; // nije stupac: izvedeni broj prijava (bez povučenih)
+};
+
+// Stupci prilike koje organizator unosi. id, organizator_id, status i trenutci
+// postavlja backend.
+export type OpportunityInput = Pick<
+  Opportunity,
+  | "sifra_vrste"
+  | "sifra_podrucja"
+  | "naziv"
+  | "markdown_opis"
+  | "prijave_do"
+  | "pocetak_dogadanja"
+  | "zavrsetak_dogadanja"
+  | "mjesto"
+  | "adresa"
+  | "geo_sirina"
+  | "geo_duzina"
+>;
+
+export type ArtArea = {
+  sifra_podrucja: string;
+  naziv_podrucja: string;
+};
 export type Artwork = {
   id: string;
   title: string;

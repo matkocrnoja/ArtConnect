@@ -7,6 +7,10 @@ import Registracija from "./Stranice/Registracija";
 import Prijava from "./Stranice/Prijava";
 import Home from "./Stranice/Home/Home";
 import TestUpload from "./Stranice/TestUpload";
+import MojePrilike from "./Stranice/MojePrilike/MojePrilike";
+import NovaPrilika from "./Stranice/MojePrilike/NovaPrilika";
+import UrediPriliku from "./Stranice/MojePrilike/UrediPriliku";
+import PrilikaDetalji from "./Stranice/MojePrilike/PrilikaDetalji";
 import Postavke from "./Stranice/Postavke/Postavke";
 import MojPortfolio from "./Stranice/MojPortfolio";
 import NijeDovrseno from "./Stranice/NijeDovrseno";
@@ -59,10 +63,30 @@ const Rute = createBrowserRouter([
             {
                 path: "/moje-prilike",
                 element: (
-                    <ProtectedRoute>
-                        <NijeDovrseno />
+                    <ProtectedRoute dopusteneUloge={["organizator"]}>
+                        <MojePrilike />
                     </ProtectedRoute>
                 ),
+            },
+            {
+                path: "/moje-prilike/nova",
+                element: (
+                    <ProtectedRoute dopusteneUloge={["organizator"]}>
+                        <NovaPrilika />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: "/moje-prilike/:id/uredi",
+                element: (
+                    <ProtectedRoute dopusteneUloge={["organizator"]}>
+                        <UrediPriliku />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: "/prilike/:id",
+                element: <PrilikaDetalji />,
             },
             {
                 path: "/moje-prijave",
