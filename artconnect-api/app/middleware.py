@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 
 from fastapi import Depends, FastAPI, Form, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
@@ -8,8 +9,13 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.database import get_db
-from app.dependencies import TrenutniKorisnik, get_current_user, require_role
-from app.s3storage import kljuc_datoteke_djela
+from app.dependencies import (
+    TrenutniKorisnik,
+    get_current_user,
+    get_optional_user,
+    require_role,
+)
+from app.s3storage import kljuc_datoteke_djela, kljuc_datoteke_prilike
 from app.sesija import Uloga
 
 # dopušta frontendu da javasrciptom fetcha backend, na razlicitim adresama
@@ -85,3 +91,50 @@ def provjeri_pristup_datoteci(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "zabranjen_pristup")
 
     return kljuc_datoteke_djela(umjetnik_id, djelo_id, datoteka_id, datoteka.mime_tip)
+
+
+@dataclass
+class DatotekaZaPreuzimanje:
+    kljuc: str
+    naziv: str
+
+
+# middleware koji se poziva za GET /prilike/{organizator_id}/{prilika_id}/{datoteka_id} (vidi routers/media.py)
+# datoteku vidi samo organizator prilike, a ostali samo ako je prilika objavljena (nije pripremi) ili 
+# moderator nije uklonio
+def provjeri_pristup_datoteci_prilike(
+    organizator_id: uuid.UUID,
+    prilika_id: uuid.UUID,
+    datoteka_id: uuid.UUID,
+    trenutni: TrenutniKorisnik | None = Depends(get_optional_user),
+    db: Session = Depends(get_db),
+) -> DatotekaZaPreuzimanje:
+    #odmah se provjeravaju sva tri parametra zbog sigurnosti pristupa (da se ne umetne strani datoteka_id)
+    datoteka = db.execute(
+        text("""
+            SELECT dp.naziv_datoteke, dp.mime_tip, p.status, p.uklonjeno_zbog
+            FROM datoteke_prilike dp
+            JOIN prilike p ON p.id = dp.prilika_id
+            WHERE dp.id = :datoteka_id
+              AND p.id = :prilika_id
+              AND p.organizator_id = :organizator_id
+        """),
+        {"datoteka_id": datoteka_id, "prilika_id": prilika_id, "organizator_id": organizator_id},
+    ).first()
+    if datoteka is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "datoteka_ne_postoji")
+    #ako je posjetitelj vlasnik ili je javno dostupno inace baca 404
+    vlasnik = (
+        trenutni is not None
+        and trenutni.uloga == Uloga.organizator
+        and trenutni.korisnik.id == organizator_id
+    )
+    javno_dostupno = datoteka.status != "priprema" and datoteka.uklonjeno_zbog is None
+
+    if not vlasnik and not javno_dostupno:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "datoteka_ne_postoji")
+
+    return DatotekaZaPreuzimanje(
+        kljuc=kljuc_datoteke_prilike(organizator_id, prilika_id, datoteka_id, datoteka.mime_tip),
+        naziv=datoteka.naziv_datoteke,
+    )
