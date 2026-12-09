@@ -8,6 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useKorisnik, useOdjava } from '../../context/KorisnikContext';
 
 const taboviUmjetnik = [
+  { label: 'Sve prilike', path: '/sve-prilike', value: '/sve-prilike'},
   { label: 'Moj portfolio', path: '/moj-portfolio', value: '/moj-portfolio' },
   { label: 'Moje prijave', path: '/moje-prijave', value: '/moje-prijave' },
   { label: 'Inbox', path: '/inbox', value: '/inbox' }
