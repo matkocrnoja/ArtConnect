@@ -72,6 +72,22 @@ def get_current_user(
     return TrenutniKorisnik(korisnik, uloga)
 
 
+# stranica prilike GET /prilike/{id} je javna i moze je otvoriti svatko i neprijavljeni korisnici 
+#iznimka: prilika u statusu priprema (trenutno neobjavljena) smije se pokazati samo svom organizatoru
+def get_optional_user(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> TrenutniKorisnik | None:
+    #funkcija sluzi da hvata odgovore prije da endpoint ne dobiva 401
+    if not request.cookies.get(KOLACIC_SESIJE):
+        return None
+    try:
+        return get_current_user(request, response, db)
+    except HTTPException:
+        return None
+
+
 def require_role(*dopustene_uloge: Uloga):
     def provjeri_ulogu(
         trenutni: TrenutniKorisnik = Depends(get_current_user),

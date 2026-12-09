@@ -28,11 +28,21 @@ def get_bucket() -> str:
     return get_settings().s3_bucket
 
 
-def kljuc_datoteke_djela(
-    umjetnik_id: uuid.UUID, djelo_id: uuid.UUID, datoteka_id: uuid.UUID, mime_tip: str
-) -> str:
-    extension = mimetypes.guess_extension(mime_tip) or "." + mime_tip.split("/")[-1]
+def ekstenzija(mime_tip: str) -> str:
     # Kako guess_extension na win64 sustavima za content_type="image/webp" vraća None
     # napravljen je fallback koji "image/webp" rastavlja na listu ["image", "webp"] i bira
     # zadnji dio (-1.) liste - što je upravo "webp"
-    return f"djela/{umjetnik_id}/{djelo_id}/{datoteka_id}{extension}"
+    return mimetypes.guess_extension(mime_tip) or "." + mime_tip.split("/")[-1]
+
+
+def kljuc_datoteke_djela(
+    umjetnik_id: uuid.UUID, djelo_id: uuid.UUID, datoteka_id: uuid.UUID, mime_tip: str
+) -> str:
+    return f"djela/{umjetnik_id}/{djelo_id}/{datoteka_id}{ekstenzija(mime_tip)}"
+
+
+# privitci prilika su u istom bucketu pa mapi "prilike" (vidi datoteke_prilike u 4_prilike.sql)
+def kljuc_datoteke_prilike(
+    organizator_id: uuid.UUID, prilika_id: uuid.UUID, datoteka_id: uuid.UUID, mime_tip: str
+) -> str:
+    return f"prilike/{organizator_id}/{prilika_id}/{datoteka_id}{ekstenzija(mime_tip)}"

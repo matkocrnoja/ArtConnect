@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from urllib.parse import quote
 
 from botocore.exceptions import ClientError
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, status
@@ -7,7 +8,12 @@ from sqlalchemy import Row, text
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.middleware import provjeri_pristup_datoteci, provjeri_vlasnistvo_djela
+from app.middleware import (
+    DatotekaZaPreuzimanje,
+    provjeri_pristup_datoteci,
+    provjeri_pristup_datoteci_prilike,
+    provjeri_vlasnistvo_djela,
+)
 from app.s3storage import get_bucket, get_s3, kljuc_datoteke_djela
 
 router = APIRouter(prefix="/media", tags=["media"])
@@ -126,6 +132,29 @@ def dohvati_datoteku(
         objekt["Body"].iter_chunks(), media_type=objekt["ContentType"]
     )
 
+# dohvacanje privitka prilike, provjera za dostupnost radi se u middleware.py
+# šalje se s izvornim nazivom datoteke (datoteke_prilike.naziv_datoteke)
+# skoro isto ko i dohvati_datoteku
+@router.get("/prilike/{organizator_id}/{prilika_id}/{datoteka_id}")
+def dohvati_datoteku_prilike(
+    datoteka: DatotekaZaPreuzimanje = Depends(provjeri_pristup_datoteci_prilike),
+    s3=Depends(get_s3),
+    bucket: str = Depends(get_bucket),
+):
+    try:
+        objekt = s3.get_object(Bucket=bucket, Key=datoteka.kljuc)
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("NoSuchKey", "404"):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "datoteka_ne_postoji")
+        raise
+    return StreamingResponse(
+        objekt["Body"].iter_chunks(),
+        media_type=objekt["ContentType"],
+        #preglednik datoteku otvara odmah (inline), a sprema je pod izvornim nazivom
+        # inline: PDF i slike otvaraju se u pregledniku - "filename*" podržava posebne znakove č ć š itd.
+        headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(datoteka.naziv)}"},
+    )
+
 # Privremena helper GET metoda za dohvat liste direktorija
 # @router.get("/getdirs")
 # def s3_ls(
@@ -141,4 +170,3 @@ def dohvati_datoteku(
 #             direktoriji.append(prefix["Prefix"])
 
 #     return direktoriji
-
