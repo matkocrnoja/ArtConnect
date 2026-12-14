@@ -8,7 +8,7 @@ CREATE TABLE prijave (
   razlog_odbijanja       text,
   sudjelovanje_skriveno  boolean NOT NULL DEFAULT false,
   sudjelovanje_istaknuto boolean NOT NULL DEFAULT false,
-  trenutak_prijave       timestamp NOT NULL DEFAULT now(),
+  trenutak_prijave       timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT chk_prijave_tekst
     CHECK (char_length(poruka) <= 2000 AND char_length(razlog_odbijanja) <= 500),
   CONSTRAINT chk_odbijena_ima_razlog
@@ -76,8 +76,8 @@ CREATE TABLE zahtjevi_za_dopunu (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   prijava_id        uuid NOT NULL REFERENCES prijave (id) ON DELETE CASCADE,
   poruka            text NOT NULL,
-  trenutak_zahtjeva timestamp NOT NULL DEFAULT now(),
-  trenutak_dopune   timestamp
+  trenutak_zahtjeva timestamptz NOT NULL DEFAULT now(),
+  trenutak_dopune   timestamptz
 );
 
 CREATE INDEX zahtjevi_za_dopunu_prijava_id_idx ON zahtjevi_za_dopunu (prijava_id);
