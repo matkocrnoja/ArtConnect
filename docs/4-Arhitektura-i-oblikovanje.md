@@ -72,7 +72,7 @@ Model podataka prikazuje sve trajne podatke platforme, od korisnika i portfolija
 ![ER dijagram](./diagrams/4-2-artconnect-data-ERD.svg)
 **PlantUML izvor:** [izvor](./puml/4-2-artconnect-data-ERD.puml)
 
-**Implementacija:** Poslužitelj pristupa PostgreSQL-u SQL upitima preko SQLAlchemyja ([database.py](../artconnect-api/app/database.py), [routers/portfolio.py](../artconnect-api/app/routers/portfolio.py), [routers/auth.py](../artconnect-api/app/routers/auth.py)). Shemu ne stvara kod aplikacije, a SQL skripte za sada nema u repozitoriju; izvor modela je ER dijagram.
+**Implementacija:** Poslužitelj pristupa PostgreSQL-u SQL upitima preko SQLAlchemyja ([jezgra/baza.py](../artconnect-api/app/jezgra/baza.py), [portfolio/rute.py](../artconnect-api/app/portfolio/rute.py), [auth/rute.py](../artconnect-api/app/auth/rute.py)). Shemu ne stvara kod aplikacije, a SQL skripte za sada nema u repozitoriju; izvor modela je ER dijagram.
 
 | Skupina | Entiteti | Što pohranjuju |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ Model podataka prikazuje sve trajne podatke platforme, od korisnika i portfolija
 **Slika 4.3. Dijagram razreda za upravljanje djelima portfolija**
   
 **PlantUML izvor:** [izvor](./puml/4-3-artconnect-dijagram-razreda.puml)   
-**Kod:** [portfolio](../artconnect-api/app/routers/portfolio.py), [media](../artconnect-api/app/routers/media.py), [s3storage](artconnect-api/app/s3storage.py)
+**Kod:** [portfolio](../artconnect-api/app/portfolio/rute.py), [media](../artconnect-api/app/datoteke/rute.py), [s3](../artconnect-api/app/jezgra/s3.py)
 
 Poslužitelj je podijeljen u četiri sloja, a ovisnosti idu prema domeni.
 
@@ -112,7 +112,7 @@ Poslužitelj je podijeljen u četiri sloja, a ovisnosti idu prema domeni.
 
 `Djelo` samo čuva svoja pravila: naziv je obavezan, godina nije u budućnosti, novo djelo je zadano privatno, a uklanjanje mora imati razlog, ne može se samo obrist redak. `OgranicenjaDatoteka` nosi dopuštene vrste i najveću veličinu i broj datoteka iz postavki sustava te ih provjerava pri svakom prijenosu. `PortfolioServis` pri spremanju upisuje u bazu, prenosi datoteke na S3 i tek tada potvrđuje transakciju; pri grešci poništava bazu i briše već prenesene objekte, a objekte uklonjenih datoteka briše tek nakon uspješne potvrde. Brisanje djela odbija se dok je djelo u aktivnoj prijavi, a inače se djelo samo označi uklonjenim. Sučelja repozitorija i pohrane omogućuju zamjenu baze i S3 lažnim implementacijama u ispitivanjima. `Djelo.izradi` je statička tvornička metoda (na dijagramu podcrtana): poziva se na samom razredu jer objekt još ne postoji, a vraća novo djelo uz provjeru pravila. `Umjetnik` i `Prilika` prikazani su samo ključnim atributima, a vlasništvo nad djelom označeno je vezom „vlasnik”. Dijagram namjerno izostavlja stupce baze (njih objašnjava ER dijagram), vanjske sustave (PostgreSQL i S3), dohvat cijelog portfolija i ostale module.
 
-**Stanje implementacije:** U trenutačnom kodu ta podjela još nije potpuno provedena: usmjernik u `portfolio.py` izravno izvršava SQL i sadrži pravila, a pristup S3 je u `s3storage.py`. Dijagram prikazuje ciljno oblikovanje prema kojem se pravila izdvajaju u domenske razrede, a SQL i S3 u infrastrukturu. Odgovor API-ja za djelo za sada je običan rječnik koji gradi funkcija `u_artwork`, a ne zaseban razred; `DjeloOdgovor` i `DatotekaOdgovor` na dijagramu zato opisuju oblik tog odgovora, dok je `DjeloUnos` stvarna Pydantic klasa. Pri završnom pregledu dijagram treba uskladiti s kodom.
+**Stanje implementacije:** U trenutačnom kodu ta podjela još nije potpuno provedena: usmjernik u `portfolio/rute.py` izravno izvršava SQL i sadrži pravila, a pristup S3 je u `jezgra/s3.py`. Dijagram prikazuje ciljno oblikovanje prema kojem se pravila izdvajaju u domenske razrede, a SQL i S3 u infrastrukturu. Odgovor API-ja za djelo za sada je običan rječnik koji gradi funkcija `u_artwork`, a ne zaseban razred; `DjeloOdgovor` i `DatotekaOdgovor` na dijagramu zato opisuju oblik tog odgovora, dok je `DjeloUnos` stvarna Pydantic klasa. Pri završnom pregledu dijagram treba uskladiti s kodom.
 
 
 

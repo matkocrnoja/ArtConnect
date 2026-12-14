@@ -5,9 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.dependencies import TrenutniKorisnik, require_role
-from app.sesija import Uloga
+from app.auth.ovisnosti import TrenutniKorisnik, require_role
+from app.auth.sesija import Uloga
+from app.jezgra.baza import get_db
 
 router = APIRouter(prefix="/art", tags=["art"])
 

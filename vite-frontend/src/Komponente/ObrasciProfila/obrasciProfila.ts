@@ -2,9 +2,9 @@ import type { FormErrors } from "@mantine/form";
 import type { PodaciOrganizatora, PodaciUmjetnika } from "../../api/profil";
 
 // Pravila obrazaca profila za registraciju i stranicu Postavke.
-// Backend provjerava ista pravila (app/profil.py); ovdje služe za brzu povratnu informaciju.
+// Backend provjerava ista pravila (app/profili/pravila.py); ovdje služe za brzu povratnu informaciju.
 
-// Moraju odgovarati istoimenim konstantama u app/profil.py.
+// Moraju odgovarati istoimenim konstantama u app/profili/pravila.py.
 export const MAKS_POVEZNICA = 5;
 export const MAKS_PODRUCJA = 20;
 export const MAKS_DULJINA_IMENA = 100; // cijeli ime_prezime (pri registraciji: ime + razmak + prezime)

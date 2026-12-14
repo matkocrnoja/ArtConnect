@@ -5,7 +5,7 @@ import uuid
 import jwt
 from fastapi import Response
 
-from app.config import get_settings
+from app.jezgra.postavke import get_settings
 
 # dodana tu jer je najniza kaj se tice nasljedivanja
 class Uloga(enum.Enum):

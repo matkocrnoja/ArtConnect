@@ -6,13 +6,13 @@ from fastapi import Depends, HTTPException, Request, Response, status
 from sqlalchemy import Row, text
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.sesija import (
+from app.auth.sesija import (
     KOLACIC_SESIJE,
     Uloga,
     postavi_sesiju,
     procitaj_token_sesije,
 )
+from app.jezgra.baza import get_db
 # definiranje mogucih uloga zbog organizacijskih razloga
 TABLICE_ULOGA = {
     Uloga.umjetnik: "umjetnici",
