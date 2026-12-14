@@ -3,10 +3,7 @@ import { test, expect, type Page } from '@playwright/test';
 const APLIKACIJA = 'http://localhost:5173';
 const API = 'http://localhost:8000';
 
-// Frontend u razvojnom načinu zadano pokreće MSW (service worker) koji bi presreo zahtjeve
-// prije Playwrighta. Zato se service workeri blokiraju, mock se isključuje, a backend
-// se oponaša preko page.route.
-test.use({ serviceWorkers: 'block' });
+// Backend se oponaša preko page.route.
 
 const ULOGE = ['umjetnik', 'organizator'] as const;
 
@@ -27,8 +24,6 @@ const CORS = {
 
 async function postaviBackend(page: Page, opcije: OpcijeBackenda = {}): Promise<Backend> {
   const backend: Backend = { prijave: [] };
-
-  await page.addInitScript(() => localStorage.setItem('artconnect.koristiMock', 'false'));
 
   await page.route(`${API}/**`, async (route) => {
     const zahtjev = route.request();

@@ -1,6 +1,7 @@
 import { API_URL, req, req_priv } from "./client";
 import type {
   ArtArea,
+  OpenOpportunity,
   Opportunity,
   OpportunityInput,
   OpportunityType,
@@ -26,9 +27,8 @@ export class OpportunityApiError extends Error {
 
 async function handleResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    // MSW mock vraća poruku u "message", a FastAPI (HTTPException) u "detail".
+    // FastAPI (HTTPException) vraća poruku u "detail"
     let errorData: {
-      message?: string;
       detail?: unknown;
       code?: string;
       applicationCount?: number;
@@ -41,9 +41,9 @@ async function handleResponse<T>(response: Response): Promise<T> {
     }
 
     throw new OpportunityApiError(
-      errorData.message ??
-        (typeof errorData.detail === "string" ? errorData.detail : undefined) ??
-        `Server error (${response.status}).`,
+      typeof errorData.detail === "string"
+        ? errorData.detail
+        : `Server error (${response.status}).`,
       response.status,
       errorData.code,
       errorData.applicationCount,
@@ -59,16 +59,14 @@ async function handleResponse<T>(response: Response): Promise<T> {
 
 // backend vraca samo putanju privitka (/media/prilike/...), pa se ispred dodaje adresa backenda (API_URL)
 // inace bi preglednik putanju zavrsaval s adresom frontenda (localhost:5173) i link ne bi radil
-// mock vraca blob: i /mock-files/ adrese pa se njih ne dira
 function sApsolutnimUrlovima(prilika: Opportunity): Opportunity {
   //prilika kopira sva polja, a zamijene se samo datoteke s novim url-ovima
   return {
     ...prilika,
-    datoteke: prilika.datoteke.map((datoteka) =>
-      datoteka.url.startsWith("/media/")
-        ? { ...datoteka, url: `${API_URL}${datoteka.url}` }
-        : datoteka,
-    ),
+    datoteke: prilika.datoteke.map((datoteka) => ({
+      ...datoteka,
+      url: `${API_URL}${datoteka.url}`,
+    })),
   };
 }
 
@@ -83,6 +81,27 @@ export async function getMyOpportunities(): Promise<Opportunity[]> {
   const prilike = await handleResponse<Opportunity[]>(response);
   // lista prilika pa se adrese dodaju svakoj posebno
   return prilike.map(sApsolutnimUrlovima);
+}
+
+// GET /prilike/otvorene?pretraga=...&vrsta=...&podrucje=...&poredaj=...&smjer=...
+// prazni filteri se ne salju
+// poredaj: "prijave_do", "pocetak_dogadanja" ili "trenutak_objave", smjer: "asc" ili "desc"
+export async function getOpenOpportunities(
+  pretraga: string,
+  vrsta: string | null,
+  podrucje: string | null,
+  poredaj: string,
+  smjer: string,
+): Promise<OpenOpportunity[]> {
+  const parametri = new URLSearchParams();
+  if (pretraga) parametri.append("pretraga", pretraga);
+  if (vrsta) parametri.append("vrsta", vrsta);
+  if (podrucje) parametri.append("podrucje", podrucje);
+  parametri.append("poredaj", poredaj);
+  parametri.append("smjer", smjer);
+
+  const response = await req("/prilike/otvorene?" + parametri.toString());
+  return handleResponse<OpenOpportunity[]>(response);
 }
 
 // GET /prilike/{id}

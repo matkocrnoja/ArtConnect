@@ -32,7 +32,6 @@ import {
   showSuccess,
 } from "../../KorisnickeNotifikacije/KorisnickeNotifikacije";
 import HeaderTabs from "../../Komponente/HeaderTabs/HeaderTabs";
-import MockPrekidac from "../../Komponente/MockPrekidac";
 import GumbSObjasnjenjem from "../../Komponente/GumbSObjasnjenjem";
 import { razlogZabraneUredivanja } from "../../api/pravilaPrilika";
 
@@ -245,12 +244,9 @@ export default function MojePrilike() {
         <Group justify="space-between" align="center">
           <Title order={1}>Moje prilike</Title>
 
-          <Group gap="lg" align="center">
-            <MockPrekidac />
-            <Button onClick={() => navigate("/moje-prilike/nova")}>
-              Nova prilika
-            </Button>
-          </Group>
+          <Button onClick={() => navigate("/moje-prilike/nova")}>
+            Nova prilika
+          </Button>
         </Group>
 
         {ucitavanje ? (
