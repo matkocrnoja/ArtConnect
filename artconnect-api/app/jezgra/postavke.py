@@ -4,7 +4,7 @@ from pathlib import Path
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ENV_DATOTEKA = Path(__file__).resolve().parent.parent / ".env"
+ENV_DATOTEKA = Path(__file__).resolve().parent.parent.parent / ".env"
 
 # postavke za ucitavanje sa .env
 class Settings(BaseSettings):

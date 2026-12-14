@@ -5,7 +5,7 @@ from functools import lru_cache
 import boto3
 from fastapi import HTTPException, status
 
-from app.config import get_settings
+from app.jezgra.postavke import get_settings
 
 @lru_cache
 def get_s3():

@@ -5,10 +5,10 @@ from pydantic import BaseModel, ConfigDict
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.dependencies import TrenutniKorisnik, require_role
-from app.profil import provjeri_naziv_organizacije, provjeri_puno_ime
-from app.sesija import Uloga
+from app.auth.ovisnosti import TrenutniKorisnik, require_role
+from app.auth.sesija import Uloga
+from app.jezgra.baza import get_db
+from app.profili.pravila import provjeri_naziv_organizacije, provjeri_puno_ime
 
 router = APIRouter(prefix="/organizers", tags=["organizers"])
 

@@ -1,7 +1,7 @@
 """CRUD operacije portfolija umjetnika (/me/...).
 
 Datoteke djela žive na S3 pod ključem djela/{umjetnik_id}/{djelo_id}/{datoteka_id}{ext}
-(vidi s3storage.kljuc_datoteke_djela). Ime izvorne datoteke se ne pohranjuje!!!,
+(vidi jezgra.s3.kljuc_datoteke_djela). Ime izvorne datoteke se ne pohranjuje!!!,
 a veličina se čita iz S3 lista objekata.
 """
 
@@ -15,11 +15,11 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from sqlalchemy import Row, bindparam, text
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.dependencies import TrenutniKorisnik, require_role
-from app.routers.media import PostavkeMedia, dohvati_postavke_media
-from app.s3storage import get_bucket, get_s3, kljuc_datoteke_djela
-from app.sesija import Uloga
+from app.auth.ovisnosti import TrenutniKorisnik, require_role
+from app.auth.sesija import Uloga
+from app.datoteke.rute import PostavkeMedia, dohvati_postavke_media
+from app.jezgra.baza import get_db
+from app.jezgra.s3 import get_bucket, get_s3, kljuc_datoteke_djela
 
 router = APIRouter(prefix="/me", tags=["portfolio"])
 

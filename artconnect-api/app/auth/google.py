@@ -1,6 +1,6 @@
 from authlib.integrations.starlette_client import OAuth
 
-from app.config import get_settings
+from app.jezgra.postavke import get_settings
 
 settings = get_settings()
 

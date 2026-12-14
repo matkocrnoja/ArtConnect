@@ -7,14 +7,14 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import Row, text
 from sqlalchemy.orm import Session
 
-from app.database import get_db
-from app.middleware import (
+from app.datoteke.pristup import (
     DatotekaZaPreuzimanje,
     provjeri_pristup_datoteci,
     provjeri_pristup_datoteci_prilike,
     provjeri_vlasnistvo_djela,
 )
-from app.s3storage import get_bucket, get_s3, kljuc_datoteke_djela
+from app.jezgra.baza import get_db
+from app.jezgra.s3 import get_bucket, get_s3, kljuc_datoteke_djela
 
 router = APIRouter(prefix="/media", tags=["media"])
 
@@ -115,7 +115,7 @@ def upload_privitaka(
 
     return {"djelo_id": djelo.id, "datoteke": datoteke}
 
-# dohvacanje djela preko id-a, provjera za dostupnost radi se u middleware.py
+# dohvacanje djela preko id-a, provjera za dostupnost radi se u datoteke/pristup.py
 @router.get("/djela/{umjetnik_id}/{djelo_id}/{datoteka_id}")
 def dohvati_datoteku(
     kljuc: str = Depends(provjeri_pristup_datoteci),
@@ -132,7 +132,7 @@ def dohvati_datoteku(
         objekt["Body"].iter_chunks(), media_type=objekt["ContentType"]
     )
 
-# dohvacanje privitka prilike, provjera za dostupnost radi se u middleware.py
+# dohvacanje privitka prilike, provjera za dostupnost radi se u datoteke/pristup.py
 # šalje se s izvornim nazivom datoteke (datoteke_prilike.naziv_datoteke)
 # skoro isto ko i dohvati_datoteku
 @router.get("/prilike/{organizator_id}/{prilika_id}/{datoteka_id}")

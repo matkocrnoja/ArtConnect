@@ -1,49 +1,22 @@
 import uuid
 from dataclasses import dataclass
 
-from fastapi import Depends, FastAPI, Form, HTTPException, status
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import Depends, Form, HTTPException, status
 from sqlalchemy import Row, text
 from sqlalchemy.orm import Session
-from starlette.middleware.sessions import SessionMiddleware
 
-from app.config import get_settings
-from app.database import get_db
-from app.dependencies import (
+from app.auth.ovisnosti import (
     TrenutniKorisnik,
     get_current_user,
     get_optional_user,
     require_role,
 )
-from app.s3storage import kljuc_datoteke_djela, kljuc_datoteke_prilike
-from app.sesija import Uloga
-
-# dopušta frontendu da javasrciptom fetcha backend, na razlicitim adresama
-def setup_cors(app: FastAPI):
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=[get_settings().frontend_url],
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+from app.auth.sesija import Uloga
+from app.jezgra.baza import get_db
+from app.jezgra.s3 import kljuc_datoteke_djela, kljuc_datoteke_prilike
 
 
-def setup_session(app: FastAPI):
-    # Služi samo za state i nonce tijekom odlaska na Google, a prava sesija je kolačić "sesija".
-    settings = get_settings()
-    app.add_middleware(
-        SessionMiddleware,
-        secret_key=settings.secret_key.get_secret_value(),
-        session_cookie="oauth_state",
-        max_age=10 * 60,
-        same_site="lax",
-        https_only=settings.cookie_secure,
-    )
-#setup_cors i setup_session se pozivaju jednom pri pokretanju servera - vidi main.py
-
-
-# Middleware koji se poziva kod /upload - vidi routers/media.py
+# Middleware koji se poziva kod /upload - vidi datoteke/rute.py
 def provjeri_vlasnistvo_djela(
     djelo_id: uuid.UUID = Form(),
     trenutni: TrenutniKorisnik = Depends(require_role(Uloga.umjetnik)),
@@ -60,7 +33,7 @@ def provjeri_vlasnistvo_djela(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "djelo_ne_postoji")
     return djelo
 
-# Middleware koji se poziva kod GET /djela/{umjetnik_id}/{djelo_id}/{datoteka_id} - vidi routers/media.py
+# Middleware koji se poziva kod GET /djela/{umjetnik_id}/{djelo_id}/{datoteka_id} - vidi datoteke/rute.py
 def provjeri_pristup_datoteci(
     umjetnik_id: uuid.UUID,
     djelo_id: uuid.UUID,
@@ -99,7 +72,7 @@ class DatotekaZaPreuzimanje:
     naziv: str
 
 
-# middleware koji se poziva za GET /prilike/{organizator_id}/{prilika_id}/{datoteka_id} (vidi routers/media.py)
+# middleware koji se poziva za GET /prilike/{organizator_id}/{prilika_id}/{datoteka_id} (vidi datoteke/rute.py)
 # datoteku vidi samo organizator prilike, a ostali samo ako je prilika objavljena (nije pripremi) ili 
 # moderator nije uklonio
 def provjeri_pristup_datoteci_prilike(

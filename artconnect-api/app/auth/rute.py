@@ -14,20 +14,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 #importovi iz drugih fajlova
-from app.config import get_settings
-from app.database import get_db
-from app.dependencies import TABLICE_ULOGA, TrenutniKorisnik, get_current_user, je_blokiran
-from app.google import oauth
+from app.auth.google import oauth
+from app.auth.ovisnosti import TABLICE_ULOGA, TrenutniKorisnik, get_current_user, je_blokiran
+from app.jezgra.baza import get_db
+from app.jezgra.postavke import get_settings
 # Pravila za podatke profila zajednička su s rutama /artists/me i /organizers/me,
 # pa registracija i stranica Postavke uvijek provjeravaju podatke na isti način.
-from app.profil import (
-    ocisti_poveznice,
-    provjeri_ime_prezime,
-    provjeri_naziv_organizacije,
-    provjeri_podrucja,
-    spoji_ime_prezime,
-)
-from app.sesija import (
+from app.auth.sesija import (
     KOLACIC_REGISTRACIJE,
     KOLACIC_SESIJE,
     TRAJANJE_REGISTRACIJE_S,
@@ -38,13 +31,20 @@ from app.sesija import (
     procitaj_token_registracije,
     stvori_token_registracije,
 )
+from app.profili.pravila import (
+    ocisti_poveznice,
+    provjeri_ime_prezime,
+    provjeri_naziv_organizacije,
+    provjeri_podrucja,
+    spoji_ime_prezime,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 # Tijelo zahtjeva POST /auth/register. Model samo prima podatke; sva pravila
 # (obavezna polja, dopušteni znakovi, duljine, broj područja i poveznica) provjeravaju se
-# funkcijama iz app/profil.py, koje vraćaju kodove grešaka koje frontend prevodi u poruke.
+# funkcijama iz app/profili/pravila.py, koje vraćaju kodove grešaka koje frontend prevodi u poruke.
 # E-adresa i Google identitet ne dolaze iz tijela, nego iz kolačića registracije.
 class Registracija(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)

@@ -1,14 +1,14 @@
 # posao za cron: zatvara prijave na prilikama kojima je istekao rok (otvoreno_za_prijave -> prijave_zatvorene)
 # to je "Vremenski okidac"
-# pokrece se iz mape artconnect-api:  python -m app.cron.zatvori_prijave
-# koristi isti .env kao API (treba DATABASE_URL i ostale obavezne postavke iz config.py)
+# pokrece se iz mape artconnect-api:  python -m app.prilike.zatvori_prijave
+# koristi isti .env kao API (treba DATABASE_URL i ostale obavezne postavke iz jezgra/postavke.py)
 
 import logging
 import sys
 
 from sqlalchemy import text
 
-from app.database import engine
+from app.jezgra.baza import engine
 
 log = logging.getLogger("zatvori_prijave")
 
