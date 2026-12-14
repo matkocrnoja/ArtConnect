@@ -3,6 +3,7 @@ import App from "./App";
 import ShowNumber from "./Stranice/ShowNumber";
 import DashboardShell from "./Stranice/DashboardShell";
 import ProtectedRoute from "./Komponente/ProtectedRoute";
+import JavnaRuta from "./Komponente/JavnaRuta";
 import Registracija from "./Stranice/Registracija";
 import Prijava from "./Stranice/Prijava";
 import Home from "./Stranice/Home/Home";
@@ -14,7 +15,7 @@ import PrilikaDetalji from "./Stranice/MojePrilike/PrilikaDetalji";
 import Postavke from "./Stranice/Postavke/Postavke";
 import MojPortfolio from "./Stranice/MojPortfolio";
 import NijeDovrseno from "./Stranice/NijeDovrseno";
-import SvePrilike from "./Stranice/SvePrilike/SvePrilike";
+import OtvorenePrilike from "./Stranice/OtvorenePrilike/OtvorenePrilike";
 
 const Rute = createBrowserRouter([
     {
@@ -114,11 +115,11 @@ const Rute = createBrowserRouter([
                 ),
             },
             {
-                path: "/sve-prilike",
+                path: "/otvorene-prilike",
                 element: (
-                    <ProtectedRoute dopusteneUloge={["umjetnik"]}>
-                        <SvePrilike/>
-                    </ProtectedRoute>
+                    <JavnaRuta>
+                        <OtvorenePrilike />
+                    </JavnaRuta>
                 )
             },
         ],

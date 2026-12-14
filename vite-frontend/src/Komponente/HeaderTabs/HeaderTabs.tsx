@@ -8,7 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useKorisnik, useOdjava } from '../../context/KorisnikContext';
 
 const taboviUmjetnik = [
-  { label: 'Sve prilike', path: '/sve-prilike', value: '/sve-prilike'},
+  { label: 'Otvorene prilike', path: '/otvorene-prilike', value: '/otvorene-prilike' },
   { label: 'Moj portfolio', path: '/moj-portfolio', value: '/moj-portfolio' },
   { label: 'Moje prijave', path: '/moje-prijave', value: '/moje-prijave' },
   { label: 'Inbox', path: '/inbox', value: '/inbox' }
@@ -54,7 +54,12 @@ function HeaderTabs() {
       <Container className={classes.mainSection} size="md">
         <Group justify="space-between">
 
-          <img src="/images/logo.svg" alt="Logo" style={{ height: '32px', width: 'auto' }} />
+          <img
+            src="/images/logo.svg"
+            alt="Logo"
+            style={{ height: '32px', width: 'auto', cursor: 'pointer' }}
+            onClick={() => navigate('/')}
+          />
 
           <Burger
             opened={opened}

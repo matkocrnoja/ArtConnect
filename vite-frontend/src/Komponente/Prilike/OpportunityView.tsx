@@ -1,4 +1,4 @@
-import { Anchor, Badge, Card, Container, Stack, Text, Title } from "@mantine/core";
+import { Anchor, Badge, Card, Stack, Text, Title } from "@mantine/core";
 import type {
   ArtArea,
   Opportunity,
@@ -26,12 +26,12 @@ export default function OpportunityView({
   area,
 }: OpportunityViewProps) {
   return (
-    <Container size="md" py="xl">
-      <Stack gap="lg">
+    // bez Containera jer ga već ima stranica (PrilikaDetalji), inače je sve preusko
+    <Stack gap="lg">
         <div>
-          <Badge mb="sm">{type.naziv_vrste}</Badge>
           <Title order={1}>{opportunity.naziv}</Title>
           <Text c="dimmed" mt="xs">
+            Vrsta prilike: {type.naziv_vrste}<br/>
             Područje umjetnosti: {area.naziv_podrucja}
           </Text>
         </div>
@@ -57,12 +57,10 @@ export default function OpportunityView({
           </Stack>
         </Card>
 
-        <section>
-          <Title order={2} size="h3" mb="sm">
-            Opis prilike
-          </Title>
+        <Card withBorder>
+          <Badge>Opis prilike</Badge>
           <MarkdownView content={opportunity.markdown_opis} />
-        </section>
+        </Card>
 
         {opportunity.datoteke.length > 0 && (
           <section>
@@ -110,7 +108,6 @@ export default function OpportunityView({
             )}
           </section>
         )}
-      </Stack>
-    </Container>
+    </Stack>
   );
 }

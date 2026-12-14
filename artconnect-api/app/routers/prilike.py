@@ -1,4 +1,4 @@
-# endpointi za prilike (stranica "Moje prilike" i stranica pojedine prilike)
+# endpointi za prilike (stranice "Moje prilike" i "Otvorene prilike" te stranica pojedine prilike)
 # nazivi polja su isti kao stupci u db-sql/4_prilike.sql i kao tipovi na frontendu (vite-frontend/src/api/types.ts)
 # privitci su u istom bucketu kao djela, u mapi "prilike" (vidi kljuc_datoteke_prilike u s3storage.py),
 # a dohvacaju se preko GET /media/prilike/... (routers/media.py)
@@ -83,6 +83,20 @@ class Prilika(BaseModel):
     uklonjeno_zbog: str | None
     datoteke: list[DatotekaPrilike]
     broj_prijava: int  # nije stupac, broj prijava bez povucenih
+
+
+# prilika na stranici "Otvorene prilike", samo ono sto se prikazuje na kartici
+class PrilikaKartica(BaseModel):
+    id: uuid.UUID
+    sifra_vrste: uuid.UUID
+    sifra_podrucja: uuid.UUID
+    naziv: str
+    naziv_organizacije: str
+    prijave_do: datetime.datetime
+    pocetak_dogadanja: datetime.datetime
+    zavrsetak_dogadanja: datetime.datetime | None
+    mjesto: str | None
+    adresa: str | None
 
 
 # podaci koje frontend salje kod /create i /update kao JSON u polju "data"
@@ -358,7 +372,7 @@ def obrisi_s3_objekte(prilika: Row, datoteke: list[Row]) -> None:
 
 
 # endpointi
-# rute s fiksnim putanjama (/vrste-prilika, /create, /update, /objavi, /zapocni-odabir) moraju biti iznad
+# rute s fiksnim putanjama (/vrste-prilika, /otvorene, /create, /update, /objavi, /zapocni-odabir) moraju biti iznad
 # GET /{prilika_id}, inace bi FastAPI npr. "vrste-prilika" pokusao procitati kao id prilike
 
 # sve prilike prijavljenog organizatora za stranicu "Moje prilike", najnovije prve
@@ -386,6 +400,47 @@ def vrste_prilika(db: Session = Depends(get_db)):
     return db.execute(
         text("SELECT sifra_vrste, naziv_vrste, aktivno FROM vrste_prilika ORDER BY naziv_vrste")
     ).mappings().all()
+
+
+# prilike otvorene za prijave (stranica "Otvorene prilike"), javno
+# pretraga trazi u nazivu prilike i nazivu organizacije, a vrsta i podrucje su sifre iz izbornika
+# filteri koji nisu poslani se ne dodaju u upit
+@router.get("/otvorene", response_model=list[PrilikaKartica])
+def otvorene_prilike(
+    pretraga: str | None = None,
+    vrsta: uuid.UUID | None = None,
+    podrucje: uuid.UUID | None = None,
+    poredaj: Literal["prijave_do", "pocetak_dogadanja", "trenutak_objave"] = "prijave_do",
+    smjer: Literal["asc", "desc"] = "asc",
+    db: Session = Depends(get_db),
+):
+    # prijave_do > now() jer cron mozda jos nije zatvorio prilike kojima je istekao rok
+    upit = """
+        SELECT p.id, p.sifra_vrste, p.sifra_podrucja, p.naziv, o.naziv_organizacije,
+               p.prijave_do, p.pocetak_dogadanja, p.zavrsetak_dogadanja, p.mjesto, p.adresa
+        FROM prilike p
+        JOIN organizatori o ON o.id = p.organizator_id
+        WHERE p.status = 'otvoreno_za_prijave'
+          AND p.uklonjeno_zbog IS NULL
+          AND p.prijave_do > now()
+    """
+    parametri = {}
+
+    if pretraga:
+        upit += " AND (p.naziv ILIKE :pretraga OR o.naziv_organizacije ILIKE :pretraga)"
+        parametri["pretraga"] = "%" + pretraga + "%"
+    if vrsta:
+        upit += " AND p.sifra_vrste = :vrsta"
+        parametri["vrsta"] = vrsta
+    if podrucje:
+        upit += " AND p.sifra_podrucja = :podrucje"
+        parametri["podrucje"] = podrucje
+
+    # poredaj i smjer smiju se staviti ravno u upit jer Literal propusta samo vrijednosti navedene gore
+    # NULLS LAST da prilike bez trenutka objave budu na kraju u oba smjera
+    upit += f" ORDER BY p.{poredaj} {smjer} NULLS LAST"
+
+    return db.execute(text(upit), parametri).mappings().all()
 
 
 # stvaranje nove prilike, zahtjev je multipart: "data" je JSON (PrilikaUnos), a "files" su privitci
