@@ -147,6 +147,7 @@ Ovaj projekt slijedi FER-ova [pravila o primjerenoj uporabi umjetne inteligencij
 
 **Izjava:**
 - Korišten je Claude Opus 5.5 za enumeraciju funkcionalnih zahtjeva, provjeru protiv proturječja i utvrđivanje konzistentnosti zahtjeva u dokumentu [2-Analiza zahtjeva.md](docs/2-Analiza%20zahtjeva.md)
+- Claude Opus 5.5 za strukturnu reorganizaciju foldera u backendu s ciljem ostvarivanja veće jasnoće što se gdje nalazi na prvi pogled
 
 <a id="code-of-conduct-and-support"></a>
 ## Kodeks ponašanja i podrška [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](CODE_OF_CONDUCT.md)
