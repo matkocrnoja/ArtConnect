@@ -68,8 +68,8 @@ export default function Home() {
             Za razgledavanje ti ne treba račun. Pretraži umjetnike, njihove radove te aktualne
             natječaje i izložbe, pa se registriraj tek kad poželiš sudjelovati.
           </Text>
-          <Button variant="light" radius="xl" size="md" mt={30} className={classes.control} leftSection={<IconZoom/>}>
-            Pretražuj umjetnike, radove, organizatore...
+          <Button component={Link} to="/otvorene-prilike" variant="light" radius="xl" size="md" mt={30} className={classes.control} leftSection={<IconZoom/>}>
+            Pretražuj prilike...
           </Button>
         </div>
       </div>

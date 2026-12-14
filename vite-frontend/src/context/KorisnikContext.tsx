@@ -21,6 +21,12 @@ export function useKorisnik(): Korisnik {
   return useKontekst().korisnik;
 }
 
+// Za javne stranice (JavnaRuta): vraća prijavljenog korisnika ili null ako nitko nije prijavljen.
+export function useMozdaKorisnik(): Korisnik | null {
+  const vrijednost = useContext(KorisnikContext);
+  return vrijednost ? vrijednost.korisnik : null;
+}
+
 // Vraća funkciju koja mijenja podatke prijavljenog korisnika u kontekstu (npr. ime nakon
 // spremanja postavki), pa se promjena odmah vidi svugdje gdje se koristi useKorisnik().
 export function useAzurirajKorisnika(): (promjene: Partial<Korisnik>) => void {

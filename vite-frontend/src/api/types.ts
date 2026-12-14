@@ -95,6 +95,20 @@ export type Opportunity = {
   broj_prijava: number; // nije stupac: izvedeni broj prijava (bez povučenih)
 };
 
+// Prilika na stranici "Otvorene prilike" (GET /prilike/otvorene)
+export type OpenOpportunity = {
+  id: string;
+  sifra_vrste: string;
+  sifra_podrucja: string;
+  naziv: string;
+  naziv_organizacije: string;
+  prijave_do: string;
+  pocetak_dogadanja: string;
+  zavrsetak_dogadanja: string | null;
+  mjesto: string | null;
+  adresa: string | null;
+};
+
 // Stupci prilike koje organizator unosi. id, organizator_id, status i trenutci
 // postavlja backend.
 export type OpportunityInput = Pick<

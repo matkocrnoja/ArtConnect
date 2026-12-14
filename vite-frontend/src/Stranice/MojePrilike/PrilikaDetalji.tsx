@@ -90,9 +90,9 @@ export default function PrilikaDetalji() {
           variant="light"
           color="gray"
           w="fit-content"
-          onClick={() => navigate("/moje-prilike")}
+          onClick={() => navigate(-1)}
         >
-          Povratak na Moje prilike
+          Povratak na prijašnju stranicu
         </Button>
 
         <OpportunityView opportunity={prilika} type={vrsta} area={podrucje} />
