@@ -14,6 +14,7 @@ import PrilikaDetalji from "./Stranice/MojePrilike/PrilikaDetalji";
 import Postavke from "./Stranice/Postavke/Postavke";
 import MojPortfolio from "./Stranice/MojPortfolio";
 import NijeDovrseno from "./Stranice/NijeDovrseno";
+import SvePrilike from "./Stranice/SvePrilike/SvePrilike";
 
 const Rute = createBrowserRouter([
     {
@@ -111,6 +112,14 @@ const Rute = createBrowserRouter([
                         <MojPortfolio />
                     </ProtectedRoute>
                 ),
+            },
+            {
+                path: "/sve-prilike",
+                element: (
+                    <ProtectedRoute dopusteneUloge={["umjetnik"]}>
+                        <SvePrilike/>
+                    </ProtectedRoute>
+                )
             },
         ],
     },
