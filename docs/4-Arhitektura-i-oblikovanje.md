@@ -31,35 +31,29 @@ Zasebne tablice za umjetnike, organizatore i administratore|Jedna tablica korisn
 
 ## 4.2 Gradivni blokovi i UML dijagram komponenata
 
-**Cilj:** Prikazati logičku podjelu programa na komponente, njihova sučelja i vanjske integracije. Dijagram komponenata prikazuje logičku organizaciju, dok dijagram razmještaja prikazuje fizičko izvođenje. Ovaj prikaz ažurirajte kako sustav poprima konačan oblik.
+Sustav ArtConnect čine web-klijent u Reactu, jedna poslužiteljska aplikacija u FastAPI-ju i PostgreSQL baza. Klijent s poslužiteljem komunicira samo putem REST API-ja, a pravokutnici unutar poslužiteljske aplikacije prikazuju module jedne aplikacije, a ne zasebno postavljene usluge. Isprekidano su prikazani dijelovi koji su planirani, ali još nisu implementirani. Strelice prema bazi i S3-u idu od modula koji izvršavaju upite ili pozive, a vezu s bazom i S3-om te postavke dobivaju iz zajedničkog koda u mapi `jezgra`. Zbog preglednosti nisu crtane sve veze: `profili`, `portfolio`, `prilike` i `datoteke` provjeru uloge obavljaju preko modula za prijavu i sesiju (`auth`).
+
+![Dijagram komponenata sustava ArtConnect](./diagrams/4-1-artconnect-system-CMP.svg)
+
+**Slika 4.1. Dijagram komponenata sustava ArtConnect**
+
+**PlantUML izvor:** [izvor](./puml/4-1-artconnect-system-CMP.puml)  
+**Kod:** [`vite-frontend/src`](../vite-frontend/src) (klijent), [`artconnect-api/app`](../artconnect-api/app) (poslužitelj), [`db-sql`](../db-sql) (shema baze)
 
 | Komponenta | Odgovornost | Razlog za ovu granicu |
 | --- | --- | --- |
-|  |  |  |
+| Web-klijent | Prikazuje sadržaj prema ulozi korisnika, prikuplja unos, poziva REST API i geokodira adresu prilike. | Prikaz je odvojen od pravila i pohrane, pa se sve provjere ovlasti izvode na poslužitelju. |
+| Modul za prijavu i sesiju (`auth`) | Registracija i prijava preko Googlea, izdavanje i provjera JWT-a u httpOnly kolačiću, odjava, utvrđivanje uloge i blokiranosti. | Sva ostala područja ovise o istoj provjeri uloge, pa je ona na jednom mjestu. |
+| Modul za profile | Dohvat i uređivanje profila umjetnika i organizatora te pravila nad podacima profila. | Profil se mijenja neovisno o portfoliju i prilikama. |
+| Modul za portfolio | Dohvat portfolija te stvaranje, uređivanje i brisanje djela s datotekama. | Pravila o djelima i njihovoj vidljivosti jedno su područje odgovornosti. |
+| Modul za prilike | Stvaranje, uređivanje, objava i brisanje prilika, početak odabira te popis otvorenih prilika i vrsta prilika. | Životni ciklus prilike zasebna je cjelina koju vodi organizator. |
+| Modul za datoteke | Učitavanje datoteka, ograničenja iz postavki sustava i kontrolirani dohvat datoteka djela i materijala prilike. | Portfolio i prilike dijele isto pravilo pristupa datotekama. |
+| Modul za šifrarnike | Popis područja umjetnosti. | Šifrarnik je zajednički podatak koji se koristi pri registraciji i uređivanju profila, a ne pripada nijednom od tih modula. |
+| Zatvaranje prijava po isteku roka (`zatvori_prijave`) | Po rasporedu (cron) postavlja prilikama kojima je istekao rok status „Prijave zatvorene”. | Zatvaranje ovisi o vremenu, a ne o zahtjevu korisnika, pa je to Vremenski okidač izvan API-ja. |
+| PostgreSQL | Trajna pohrana podataka (vidi 4.3.1). | Podaci su gusto povezani, a baza sama čuva ključeve i ograničenja. |
+| Prijave, obavijesti i administracija (planirano) | Prijava umjetnika na priliku s praćenjem stanja, obavijesti unutar aplikacije, upravljanje korisnicima i šifrarnicima te izvještaji, uz upis događanja u Google Calendar. | Tablice za prijave već postoje u bazi (4.3.1), a kod se dodaje kao zasebni moduli. |
 
-Započnite crtanjem granice oko predloženog sustava. Unutar nje prepoznajte dijelove s različitim odgovornostima; planiranu bazu podataka aplikacije smjestite unutar granice, a usluge trećih strana izvan nje. Važne veze označite podatkom ili uslugom koja njima prolazi. Logička komponenta može biti modul unutar jedne poslužiteljske aplikacije: zaseban pravokutnik ne znači zasebno postavljenu uslugu. Tijekom implementacije ažurirajte dijagram kada se promijene odgovornosti ili veze. U završnoj inačici čitatelj treba moći povezati njegove dijelove s kodom. Dijagram razmještaja odgovara na pitanje gdje se ti dijelovi stvarno izvode.
-
-<details>
-<summary><strong>Granica sustava, odgovornosti i vanjske ovisnosti</strong></summary>
-
-**Primjer — CrisisMap:** Predložena arhitektura podržava podnošenje prijava kriznih događaja, prikaz na karti i obavijesti o potvrđenim prijavama.
-
-![Dijagram komponenata sustava CrisisMap](./assets/diagrams/4-1-crisismap-system-CMP.svg)
-
-**Slika 4.1. Dijagram komponenata sustava CrisisMap**
-
-**PlantUML izvor:** [izvor](./puml/4-1-crisismap-system-CMP.puml)
-
-| Dio | Odgovornost | Razlog za ovu granicu |
-| --- | --- | --- |
-| Web-klijent | Prikazuje prijave i prikuplja podatke za novu prijavu. | Korisnička interakcija odvojena je od pravila prijave i trajne pohrane. |
-| API za prijave | Prihvaća zahtjeve za rad s prijavama i vraća odgovore. | Odgovornosti izložene putem HTTP-a odvojene su od obrade prijava. |
-| Usluga za prijave | Primjenjuje pravila prijave i pristupa pohranjenim prijavama. | Pravila provjere valjanosti i pohrane prijava imaju jasno mjesto odgovornosti. |
-| Proces za obavijesti | Određuje korisnike koji trebaju primiti obavijest i traži od vanjskog pružatelja da je pošalje. | Obrada obavijesti odvojena je od odgovaranja na korisnikov zahtjev za prijavu. |
-
-**Analiza primjera:** Vanjska granica odvaja predloženi sustav od pružatelja kartografskih usluga i pružatelja obavijesti. Unutarnja granica grupira API za prijave, uslugu za prijave i proces za obavijesti unutar jedne poslužiteljske aplikacije; njihovi zasebni simboli prikazuju predložene odgovornosti, a ne neovisno postavljene usluge. PostgreSQL pohranjuje podatke aplikacije, dok pružatelj kartografskih usluga osigurava kartografske pločice. Strelice sažimaju ovisnosti, a ne redoslijed transakcije; taj redoslijed prikazuje sekvencijski dijagram. Izostavite proces za obavijesti i Firebase Cloud Messaging ako obavijesti nisu dio odobrenog opsega. Pružatelja prijave u sustav uključite samo ako to zahtijeva odobreni zadatak. Kako implementacija napreduje, ispravite svaku predloženu granicu koja se pokaže netočnom; završni dijagram mora odgovarati onome što je tim izgradio. Jedan koherentan prikaz komponenata korisniji je od nekoliko gotovo jednakih inačica s proturječnim vezama.
-
-</details>
+Vanjske usluge nalaze se izvan granice sustava. Google prijavu poziva poslužitelj, a S3 poslužitelj koristi za datoteke djela i materijale prilika. OpenStreetMap izravno poziva preglednik: Nominatim za pretvaranje adrese u koordinate, koje se spremaju uz priliku, a pločice za prikaz karte. Google Calendar još nije povezan. Gdje se komponente stvarno izvode prikazuje dijagram razmještaja (poglavlje 6).
 
 ## 4.3 Model podataka i oblikovanje razreda
 
@@ -72,7 +66,7 @@ Model podataka prikazuje sve trajne podatke platforme, od korisnika i portfolija
 ![ER dijagram](./diagrams/4-2-artconnect-data-ERD.svg)
 **PlantUML izvor:** [izvor](./puml/4-2-artconnect-data-ERD.puml)
 
-**Implementacija:** Poslužitelj pristupa PostgreSQL-u SQL upitima preko SQLAlchemyja ([jezgra/baza.py](../artconnect-api/app/jezgra/baza.py), [portfolio/rute.py](../artconnect-api/app/portfolio/rute.py), [auth/rute.py](../artconnect-api/app/auth/rute.py)). Shemu ne stvara kod aplikacije, a SQL skripte za sada nema u repozitoriju; izvor modela je ER dijagram.
+**Implementacija:** Poslužitelj pristupa PostgreSQL-u SQL upitima preko SQLAlchemyja ([jezgra/baza.py](../artconnect-api/app/jezgra/baza.py), [portfolio/rute.py](../artconnect-api/app/portfolio/rute.py), [auth/rute.py](../artconnect-api/app/auth/rute.py)). Shemu ne stvara kod aplikacije (nema ORM modela ni migracija), nego se ona stvara SQL skriptama u mapi [db-sql](../db-sql) koje se izvode redom: [postavke](../db-sql/0_postavke.sql), [enumeracije](../db-sql/1_enumeracije.sql), [glavne tablice](../db-sql/2_glavne_tablice.sql), [djela](../db-sql/3_djela.sql), [prilike](../db-sql/4_prilike.sql) i [prijave](../db-sql/5_prijave.sql), a probni podaci su u [seed/prilike_primjeri.sql](../db-sql/seed/prilike_primjeri.sql). Izvor modela je ER dijagram.
 
 | Skupina | Entiteti | Što pohranjuju |
 | --- | --- | --- |

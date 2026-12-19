@@ -1,0 +1,83 @@
+' ==============================================================================
+' 4-1-artconnect-system-CMP.puml
+'
+' Svrha:    Prikazuje logičku podjelu sustava ArtConnect na komponente: web-klijent,
+'           module poslužiteljske aplikacije, bazu podataka te vanjske usluge
+'           (AWS S3, OpenStreetMap, Google OAuth 2.0). Planirane komponente
+'           (prijave, obavijesti, administracija, Google Calendar) označene su
+'           stereotipom «planirano». Fizički razmještaj nije prikazan (poglavlje 6).
+' Kod:      vite-frontend/src (klijent); artconnect-api/app/{auth, profili,
+'           portfolio, prilike, datoteke, sifrarnici} (poslužitelj);
+'           db-sql (shema baze).
+' Autor:    Luka Kauzlarić, kolegij Programsko inženjerstvo
+' AI:       Prvu inačicu izradio je AI prema izvornom kodu; autor ju je dužan
+'           pregledati i odgovara za konačni sadržaj.
+' Praćenje: Pri implementaciji prijava, obavijesti, administracije ili Google
+'           Calendara ukloniti oznaku «planirano» i uskladiti veze s kodom.
+'
+' Diagram level: Architecture
+' Diagram type:  UML Component Diagram
+' Version:       1.0
+' ==============================================================================
+
+@startuml 4-1-artconnect-system-CMP
+title Sustav ArtConnect - dijagram komponenata
+
+skinparam componentStyle uml2
+
+package "Sustav ArtConnect" {
+
+    component "Web-klijent (React,\nVite, Mantine)" as Web
+
+    component "Zatvaranje prijava po\nisteku roka\n(zatvori_prijave, cron)" as Cron
+
+    database "PostgreSQL" as DB <<database>>
+
+    package "Poslužiteljska aplikacija (FastAPI)" {
+        component "Modul za portfolio" as Portfolio
+        component "Modul za prilike" as Prilike
+        component "Modul za šifrarnike" as Sifrarnici
+        component "Modul za prijavu i\nsesiju (auth)" as Auth
+        component "Prijave, obavijesti i\nadministracija" as Prijave <<planirano>>
+        component "Modul za datoteke" as Datoteke
+        component "Modul za profile" as Profile
+    }
+}
+
+component "AWS S3\n(datoteke djela i\nmaterijali)" as S3 <<vanjski>>
+component "OpenStreetMap\n(Nominatim, pločice\nkarte)" as OSM <<vanjski>>
+component "Google Calendar" as GCal <<planirano>> <<vanjski>>
+component "Google OAuth 2.0" as GOAuth <<vanjski>>
+
+' Veze iz Web-klijenta
+Web --> Datoteke : učitavanje i dohvat datoteka
+Web --> Profile : podaci profila
+Web --> Portfolio : djela i njihova\nvidljivost
+Web --> Prilike : prilike i\nnjihov\nstatus
+Web --> Sifrarnici : popis područja\numjetnosti
+Web --> Auth : prijava, registracija, odjava (kolačić sesije)
+Web ..> Prijave
+Web --> OSM : geokodiranje adrese, prikaz karte
+
+' Veze unutar poslužiteljske aplikacije
+Portfolio ..> Datoteke : datoteke\ndjela
+Prilike ..> Datoteke : materijali\nprilike
+Auth ..> Profile : novi račun\nnakon\nregistracije
+
+' Veze prema bazi podataka (PostgreSQL)
+Portfolio --> DB : djela i\nmetapodaci\ndatoteka
+Prilike --> DB : prilike i\nnjihov status
+Sifrarnici --> DB : područja\numjetnosti
+Profile --> DB : profili
+Auth --> DB : računi i uloge
+Datoteke --> DB : metapodaci\ndatoteka,\nograničenja
+Cron --> DB : zatvara prilike s\nisteklim rokom
+
+' Veze prema vanjskim servisima
+Portfolio --> S3 : datoteke djela
+Prilike --> S3 : materijali\nprilike
+Datoteke --> S3 : učitavanje i\ndohvat datoteka
+Auth --> GOAuth : potvrda identiteta
+Prijave ..> GCal
+
+@enduml
