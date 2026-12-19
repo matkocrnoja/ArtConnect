@@ -16,6 +16,13 @@ import Postavke from "./Stranice/Postavke/Postavke";
 import MojPortfolio from "./Stranice/MojPortfolio";
 import NijeDovrseno from "./Stranice/NijeDovrseno";
 import OtvorenePrilike from "./Stranice/OtvorenePrilike/OtvorenePrilike";
+import ZavrsenePrilike from "./Stranice/ZavrsenePrilike/ZavrsenePrilike";
+import NovaPrijava from "./Stranice/Prijave/NovaPrijava";
+import MojePrijave from "./Stranice/Prijave/MojePrijave";
+import DopunaPrijave from "./Stranice/Prijave/DopunaPrijave";
+import PrijaveNaPrilici from "./Stranice/MojePrilike/PrijaveNaPrilici";
+import PrijavaOrganizator from "./Stranice/MojePrilike/PrijavaOrganizator";
+import Statistike from "./Stranice/MojePrilike/Statistike";
 
 const Rute = createBrowserRouter([
     {
@@ -87,14 +94,58 @@ const Rute = createBrowserRouter([
                 ),
             },
             {
+                path: "/moje-prilike/statistike",
+                element: (
+                    <ProtectedRoute dopusteneUloge={["organizator"]}>
+                        <Statistike />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: "/moje-prilike/:id/prijave",
+                element: (
+                    <ProtectedRoute dopusteneUloge={["organizator"]}>
+                        <PrijaveNaPrilici />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: "/moje-prilike/:id/prijave/:prijavaId",
+                element: (
+                    <ProtectedRoute dopusteneUloge={["organizator"]}>
+                        <PrijavaOrganizator />
+                    </ProtectedRoute>
+                ),
+            },
+            {
                 path: "/prilike/:id",
-                element: <PrilikaDetalji />,
+                element: (
+                    <JavnaRuta>
+                        <PrilikaDetalji />
+                    </JavnaRuta>
+                ),
+            },
+            {
+                path: "/prilike/:id/prijava",
+                element: (
+                    <ProtectedRoute dopusteneUloge={["umjetnik"]}>
+                        <NovaPrijava />
+                    </ProtectedRoute>
+                ),
             },
             {
                 path: "/moje-prijave",
                 element: (
-                    <ProtectedRoute>
-                        <NijeDovrseno />
+                    <ProtectedRoute dopusteneUloge={["umjetnik"]}>
+                        <MojePrijave />
+                    </ProtectedRoute>
+                ),
+            },
+            {
+                path: "/moje-prijave/:id/dopuna",
+                element: (
+                    <ProtectedRoute dopusteneUloge={["umjetnik"]}>
+                        <DopunaPrijave />
                     </ProtectedRoute>
                 ),
             },
@@ -119,6 +170,14 @@ const Rute = createBrowserRouter([
                 element: (
                     <JavnaRuta>
                         <OtvorenePrilike />
+                    </JavnaRuta>
+                )
+            },
+            {
+                path: "/zavrsene-prilike",
+                element: (
+                    <JavnaRuta>
+                        <ZavrsenePrilike />
                     </JavnaRuta>
                 )
             },
