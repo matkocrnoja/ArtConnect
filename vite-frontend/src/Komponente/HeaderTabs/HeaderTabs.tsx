@@ -9,6 +9,7 @@ import { useKorisnik, useOdjava } from '../../context/KorisnikContext';
 
 const taboviUmjetnik = [
   { label: 'Otvorene prilike', path: '/otvorene-prilike', value: '/otvorene-prilike' },
+  { label: 'Završene prilike', path: '/zavrsene-prilike', value: '/zavrsene-prilike' },
   { label: 'Moj portfolio', path: '/moj-portfolio', value: '/moj-portfolio' },
   { label: 'Moje prijave', path: '/moje-prijave', value: '/moje-prijave' },
   { label: 'Inbox', path: '/inbox', value: '/inbox' }
