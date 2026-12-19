@@ -18,8 +18,6 @@ Navedene koristi su očekivane, a ne izmjerene. Tim ih ne izražava brojčano je
 
 ## 1.2 Ciljani korisnici i dionici
 
-**Cilj:** Utvrditi osobe, uloge i organizacije čije potrebe i interesi određuju projektni zadatak.
-
 | Skupina korisnika ili dionika | Potreba ili interes relevantan za ovaj projekt |
 | --- | --- |
 | Umjetnik (autor na početku karijere, npr. student ili nedavno diplomirani umjetnik) | Urediti portfolio i sam odlučiti koja su djela javna; pronaći prilike u svom području i na prihvatljivoj lokaciji; prijaviti se bez ponovnog prikupljanja materijala; znati u kojoj je fazi prijava, što treba dopuniti i zašto je odbijena; prihvaćeno događanje prenijeti u osobni kalendar. |
@@ -31,8 +29,6 @@ Navedene koristi su očekivane, a ne izmjerene. Tim ih ne izražava brojčano je
 Akteri koji izravno koriste aplikaciju su umjetnik, organizator, administrator i neregistrirana osoba koja pregledava javni portfolio. Ostali navedeni dionici ne koriste aplikaciju, ali postavljaju zahtjeve kojih se sustav mora pridržavati.
 
 ## 1.3 Granice projekta
-
-**Cilj:** Jasno definirati granice sustava — što je obuhvaćeno odobrenim zadatkom, što je svjesno izostavljeno ili odgođeno te o kojim vanjskim uslugama sustav izravno ovisi.
 
 **Uključeno:**
 
@@ -63,9 +59,14 @@ Prvi ciklus pokriva "Pristup i uloge", "Portfolio", "Prilike" dok drugi ciklus p
 
 ## 1.4 Postojeći pristupi i opravdanost projekta
 
-**Cilj:** Objasniti kako korisnici trenutačno rješavaju problem i koja preostala potreba opravdava odobreni projekt.
+U uobičajenom slučaju institucija objavi natječaj kao tekst ili PDF na svojoj web-stranici i društvenim mrežama, a umjetnik šalje prijavu e-poštom s priloženim životopisom, izjavom o radu i fotografijama djela. Takav postupak organizatoru daje potpunu slobodu u određivanju uvjeta, a umjetniku omogućuje da svaku prijavu prilagodi natječaju. Ono što u tom scenariju nedostaje jest povratna informacija i kontinuitet: umjetnik ne vidi u kojoj je fazi njegova prijava, ishod može saznati kasno ili bez obrazloženja, a sudjelovanje ostaje zabilježeno samo u njegovu vlastitom životopisu. 
 
-U uobičajenom slučaju institucija objavi natječaj kao tekst ili PDF na svojoj web-stranici i društvenim mrežama, a umjetnik šalje prijavu e-poštom s priloženim životopisom, izjavom o radu i fotografijama djela. Takav postupak organizatoru daje potpunu slobodu u određivanju uvjeta, a umjetniku omogućuje da svaku prijavu prilagodi natječaju. Ono što u tom scenariju nedostaje jest povratna informacija i kontinuitet: umjetnik ne vidi u kojoj je fazi njegova prijava, ishod može saznati kasno ili bez obrazloženja, a sudjelovanje ostaje zabilježeno samo u njegovu vlastitom životopisu. ArtConnect je usmjeren upravo na taj nedostatak, odnosno na praćenje stanja prijave, obrazloženje odbijanja i sudjelovanje koje potvrđuje organizator.
+Postoje i web-aplikacije koje dio tog problema već rješavaju. [CaFÉ](https://www.callforentry.org) (Call for Entry) je platforma na kojoj umjetnik izrađuje besplatan račun, učitava slike radova u portfolio i zatim se prijavljuje na javne pozive: odgovara na pitanja organizatora, odabire radove iz portfolija i po potrebi plaća kotizaciju. Portfolio je privatan dok se ne priloži prijavi, pa se isti materijali koriste za više poziva, što je upravo ono što ArtConnect želi omogućiti. Pozive pretražuje preko zasebnog portala, a u opisu postupka prijave koji smo pregledali ne spominje se praćenje statusa prijave ni obavijesti. [ArtRabbit](https://www.artrabbit.com/artist-opportunities) objavljuje pregled međunarodnih natječaja, nagrada, stipendija i drugih prilika za umjetnike, kustose i pisce. To je ponajprije popis prilika, a ne mjesto za vođenje portfolija i prijava; stranica ne opisuje prijavu na samoj platformi. [ArtConnect.com](https://artconnect.com/artists) (istog imena, ali nepovezan s ovim projektom) uz popis natječaja, rezidencija i stipendija nudi umjetnicima profil sa slikama, tekstom i poveznicama, besplatno uz plaćene pretplate za dodatne mogućnosti, ali ni ondje nije opisano da se prijava šalje i prati na platformi.
+
+Ti primjeri pokazuju da su portfolio i popis prilika već rješivi, ali svaki pokriva samo jedan dio puta od portfolija do ishoda. Preostala potreba, koju ArtConnect cilja, jest cjelina na jednom mjestu na hrvatskom jeziku: jedan portfolio koji umjetnik uređuje jednom, prijava koja ga koristi, stanje prijave vidljivo s obje strane, obrazloženje odbijanja i sudjelovanje koje potvrđuje organizator. Za razliku od navedenih alata, organizator prilike objavljuje izravno u ArtConnectu i ondje prima prijave istog oblika, pa umjetnik ne mora slati materijale e-poštom.
+
+Opis navedenih platformi temelji se na njihovim javnim stranicama i pomoći za korisnike; njihove mogućnosti nismo ispitali prijavom na stvarni natječaj, pa je usporedba okvirna.
+
 
 ---
 

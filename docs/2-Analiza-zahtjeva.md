@@ -1,8 +1,8 @@
 #  2.Analiza zahtjeva
 
-Prioriteti zahtjeva su Visok, Srednji i Nizak. Izvor zahtjeva je ili projektni zadatak (ArtConnect.pdf) ili dogovor tima, a uz svaki funkcijski zahtjev naveden je opažljiv kriterij prihvaćanja.
+Prioriteti zahtjeva su Visok, Srednji i Nizak. Visok imaju zahtjevi bez kojih ne postoji osnovni tok aplikacije (prijava, objava prilike, prijava umjetnika na priliku, odabir pobjednika) ili čije bi izostavljanje narušilo sigurnost i privatnost podataka. Srednji imaju zahtjevi koji taj tok čine potpunim i ugodnijim za uporabu (npr. uređivanje profila, obavijesti, dopuna prijave), a Nizak oni koji ga samo nadopunjuju ili ovise o vanjskim uslugama (npr. lista želja, kalendar, statistike, izvještaji). Prioritet ne ovisi o tome potječe li zahtjev iz projektnog zadatka (ArtConnect.pdf) ili iz dogovora tima, nego o njegovu mjestu u tom toku, izvor je naveden zasebno.
 
-MVP čine svi zahtjevi s prioritetom Visok: F-RL-1 do F-RL-3, F-NU-1, F-NU-2, F-UP-1 do F-UP-3, F-PP-1 do F-PP-3, F-PP-5, F-OS-1, F-ON-1 do F-ON-5, F-AD-1 i F-AD-2. MVP omogućuje osnovni tok aplikacije: korisnik se prijavljuje Google računom i vidi sadržaj svoje uloge, umjetnik uređuje profil i portfolio, organizator stvara i objavljuje prilike, umjetnik se prijavljuje na priliku svojim djelima, organizator pregledava prijave i bira pobjednike, a administrator održava šifrarnike i korisnike. Zahtjevi srednjeg prioriteta također su planirani, ali se implementiraju nakon MVP-a.
+**MVP** čine svi zahtjevi s prioritetom Visok: F-RL-1, F-RL-3, F-NU-2, F-UP-2, F-UP-3, F-PP-1, F-PP-2, F-ON-1 do F-ON-5 i F-AD-1. MVP omogućuje osnovni tok aplikacije: korisnik se prijavljuje Google računom i vidi samo sadržaj svoje uloge, administrator održava šifrarnike područja i vrsta prilika, organizator stvara, objavljuje i vodi prilike te pregledava prijave i bira pobjednike,, umjetnik gradi portfolio i prijavljuje se na priliku te  prati prijavu. Zahtjevi srednjeg i niskog prioriteta također su planirani, ali se implementiraju nakon MVP-a, osim kada ih kontrolna točka iz odjeljka 2.7 traži ranije (npr. profil i javni pregled djela u ciklusu 1).
 
   
 ## 2.1 Funkcijski zahtjevi
@@ -12,20 +12,20 @@ MVP čine svi zahtjevi s prioritetom Visok: F-RL-1 do F-RL-3, F-NU-1, F-NU-2, F-
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
 | --- | --- | --- | --- | --- |
 | F-RL-1 | Korisnici se mogu registrirati i prijaviti isključivo putem vanjskog servisa OAuth 2.0 | Visok | ArtConnect.pdf | Korisnik može odabrati željenu ulogu i registrirati/prijaviti se putem svog Google računa. |
-| F-RL-2 | Korisnici se mogu odjaviti i biti automatski odjavljeni | Visok | Dogovor tima | Korisnik se može odjaviti klikom na gumb "Odjava" te je automatski odjavljen nakon isteka sesije. |
+| F-RL-2 | Korisnici se mogu odjaviti i biti automatski odjavljeni | Srednji | Dogovor tima | Korisnik se može odjaviti te je automatski odjavljen nakon isteka sesije. |
 | F-RL-3 | Neprijavljeni korisnici mogu pristupiti javnim stranicama, a prijavljeni samo Dashboardu svoje uloge | Visok | Dogovor tima | Neprijavljeni korisnik može koristiti javni dio platforme, a ako pokuša otvoriti Dashboard, preusmjeren je na prijavu. Dashboard druge uloge nije dostupan. |
 
 #### F-NU: Javni prikaz aplikacije (za neregistrirane korisnike) (NO USER)
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
 | --- | --- | --- | --- | --- |
-| F-NU-1 | Posjetitelji mogu pregledavati i pretraživati javna djela i profile umjetnika | Visok | ArtConnect.pdf; Dogovor tima | Posjetitelj može pretraživati djela i umjetnike, a privatna djela mu nisu vidljiva. |
+| F-NU-1 | Posjetitelji mogu pregledavati i pretraživati javna djela i profile umjetnika | Srednji | ArtConnect.pdf; Dogovor tima | Posjetitelj može pretraživati djela i umjetnike, a privatna djela mu nisu vidljiva. |
 | F-NU-2 | Posjetitelji mogu pregledavati, pretraživati i filtrirati aktivne prilike | Visok | ArtConnect.pdf | Posjetitelj može filtrirati prilike po području, lokaciji, roku i statusu. Prilike u pripremi nisu vidljive. |
-| F-NU-3 | Posjetitelji mogu pregledavati završene prilike i njihove pobjednike | Srednji | ArtConnect.pdf; Dogovor tima | Završene prilike prikazuju se zasebno s popisom pobjednika. |
+| F-NU-3 | Posjetitelji mogu pregledavati završene prilike i njihove pobjednike | Nizak | ArtConnect.pdf; Dogovor tima | Završene prilike prikazuju se zasebno s popisom pobjednika. |
 
 #### F-UP: Umjetnik - profil i portfolio (UMJETNIK PORTFOLIO)
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
 | --- | --- | --- | --- | --- |
-| F-UP-1 | Umjetnici mogu uređivati svoj profil | Visok | ArtConnect.pdf | Umjetnik može izmijeniti ime, područje djelovanja, poveznice, biografiju i opis rada, a izmjene su vidljive na javnom profilu. |
+| F-UP-1 | Umjetnici mogu uređivati svoj profil | Srednji | ArtConnect.pdf | Umjetnik može izmijeniti ime, područje djelovanja, poveznice, biografiju i opis rada, a izmjene su vidljive na javnom profilu. |
 | F-UP-2 | Umjetnici mogu dodavati, uređivati i brisati djela u portfoliju | Visok | ArtConnect.pdf; Dogovor tima | Umjetnik može dodati djelo s osnovnim podacima i datotekama te ga urediti ili obrisati. Novo djelo je zadano privatno. Naziv i barem jedna datoteka su obavezni.|
 | F-UP-3 | Umjetnici mogu odrediti vidljivost svojih djela | Visok | ArtConnect.pdf; Dogovor tima | Umjetnik može označiti djelo kao javno ili privatno i pregledati ga kao javni korisnik. Privatno djelo nije javno vidljivo. |
 
@@ -45,9 +45,9 @@ MVP čine svi zahtjevi s prioritetom Visok: F-RL-1 do F-RL-3, F-NU-1, F-NU-2, F-
 | --- | --- | --- | --- | --- |
 | F-PP-1 | Umjetnici se mogu prijaviti na otvorene prilike | Visok | ArtConnect.pdf; Dogovor tima | Umjetnik može predati prijavu s djelima iz portfolija, uz poruku i privitke. Prijava dobiva status "Predana", a ponovna prijava na istu priliku nije moguća. |
 | F-PP-2 | Umjetnici mogu pratiti i povlačiti svoje prijave | Visok | ArtConnect.pdf; Dogovor tima | Umjetnik vidi status svake prijave i može je povući dok je prilika otvorena za prijave. |
-| F-PP-3 | Umjetnici mogu dopuniti prijavu i vidjeti razlog odbijanja | Visok | ArtConnect.pdf | Na zahtjev organizatora umjetnik može dodati materijale, nakon čega se prijava vraća u pregled. Uz odbijenu prijavu vidi razlog. |
-| F-PP-4 | Umjetnici mogu dodati događanje u Google Calendar | Srednji | ArtConnect.pdf | Nakon prihvaćanja prijave umjetnik može dodati događanje u svoj kalendar s ispravnim podacima. |
-| F-PP-5 | Sudjelovanja se prikazuju na profilu umjetnika | Visok | ArtConnect.pdf | Nakon završetka odabira pobjednik vidi sudjelovanje na svom profilu te ga može sakriti ili istaknuti. |
+| F-PP-3 | Umjetnici mogu dopuniti prijavu i vidjeti razlog odbijanja | Srednji | ArtConnect.pdf | Na zahtjev organizatora umjetnik može dodati materijale, nakon čega se prijava vraća u pregled. Uz odbijenu prijavu vidi razlog. |
+| F-PP-4 | Umjetnici mogu dodati događanje u Google Calendar | Nizak | ArtConnect.pdf | Nakon prihvaćanja prijave umjetnik može dodati događanje u svoj kalendar s ispravnim podacima. |
+| F-PP-5 | Sudjelovanja se prikazuju na profilu umjetnika | Srednji | ArtConnect.pdf | Nakon završetka odabira pobjednik vidi sudjelovanje na svom profilu te ga može sakriti ili istaknuti. |
 
 #### F-OU: Organizator - pozivanje i blokiranje umjetnika (ORGANIZATOR UMJETNICI)
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
@@ -57,7 +57,7 @@ MVP čine svi zahtjevi s prioritetom Visok: F-RL-1 do F-RL-3, F-NU-1, F-NU-2, F-
 #### F-OS: Organizator - postavke (ORGANIZATOR SETTINGS)
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
 | --- | --- | --- | --- | --- |
-| F-OS-1 | Organizatori mogu uređivati svoj profil | Visok | Dogovor tima | Organizator može izmijeniti ime, prezime i naziv organizacije, a izmjene su vidljive na javnom profilu. |
+| F-OS-1 | Organizatori mogu uređivati svoj profil | Srednji | Dogovor tima | Organizator može izmijeniti ime, prezime i naziv organizacije, a izmjene su vidljive na javnom profilu. |
 
 #### F-ON: Organizatori - prilike (ORGANIZATOR NATJEČAJI)
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
@@ -67,14 +67,14 @@ MVP čine svi zahtjevi s prioritetom Visok: F-RL-1 do F-RL-3, F-NU-1, F-NU-2, F-
 | F-ON-3 | Organizatori mogu mijenjati status prilike | Visok | ArtConnect.pdf; Dogovor tima | Organizator može mijenjati status prilike, a po isteku roka prilika se automatski zatvara za prijave. |
 | F-ON-4 | Organizatori mogu pregledavati prijave i tražiti dopunu | Visok | ArtConnect.pdf | Organizator vidi prijave na svoje prilike i može zatražiti dopunu porukom, nakon čega prijava dobiva status "Potrebna dopuna". |
 | F-ON-5 | Organizatori mogu odabrati pobjednike | Visok | ArtConnect.pdf | Organizator može označiti pobjednike, upisati razlog odbijanja ostalih i završiti odabir, nakon čega su rezultati objavljeni, a umjetnici obaviješteni. |
-| F-ON-6 | Organizatori mogu pregledavati osnovne statistike | Srednji | ArtConnect.pdf | Organizator za svoje prilike vidi točan broj prijava po području i prilici te broj pobjednika. |
+| F-ON-6 | Organizatori mogu pregledavati osnovne statistike | Nizak | ArtConnect.pdf | Organizator za svoje prilike vidi točan broj prijava po području i prilici te broj pobjednika. |
 
 #### F-AD: Administrator (ADMIN)
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
 | --- | --- | --- | --- | --- |
 | F-AD-1 | Administrator može upravljati šifrarnicima i postavkama sustava | Visok | ArtConnect.pdf | Administrator može dodavati, preimenovati i deaktivirati područja umjetnosti i vrste prilika te mijenjati osnovne postavke sustava. |
-| F-AD-2 | Administrator može upravljati korisnicima i sadržajem | Visok | ArtConnect.pdf | Administrator može ovjeriti organizatora, blokirati i brisati korisnike te uklanjati neprimjeren sadržaj uz unos razloga. |
-| F-AD-3 | Administrator može pregledavati mjesečne izvještaje | Srednji | ArtConnect.pdf | Za odabrani mjesec administrator vidi broj registriranih umjetnika, objavljenih prilika i predanih prijava te ih može preuzeti kao CSV. |
+| F-AD-2 | Administrator može upravljati korisnicima i sadržajem | Srednji | ArtConnect.pdf | Administrator može ovjeriti organizatora, blokirati i brisati korisnike te uklanjati neprimjeren sadržaj uz unos razloga. |
+| F-AD-3 | Administrator može pregledavati mjesečne izvještaje | Nizak | ArtConnect.pdf | Za odabrani mjesec administrator vidi broj registriranih umjetnika, objavljenih prilika i predanih prijava te ih može preuzeti kao CSV. |
 
 
 ## 2.2 Nefunkcijski zahtjevi
@@ -136,6 +136,8 @@ MVP čine svi zahtjevi s prioritetom Visok: F-RL-1 do F-RL-3, F-NU-1, F-NU-2, F-
 | Datum | ID zahtjeva | Promjena i razlog | Dogovoreno s / dokaz |
 | --- | --- | --- | --- |
 | 1.11.2026. | F-RL-1 - F-AD-3 | Zahtjevi u odjeljku 2.1 sažeti su spajanjem srodnih zahtjeva (npr. registracija i prijava u F-RL-1), a kriteriji prihvaćanja skraćeni su na to što mora vrijediti. Opseg i funkcionalnosti se ne mijenjaju. Prethodna verzija sačuvana je u dokumentu "Stara analiza zahtjeva".| Uputa asistentice na laboratorijskoj vježbi  |
+| 19.12.2026. | F-RL-1 - F-AD-3 (prioriteti) | Prioriteti su ponovno procijenjeni jer je većina zahtjeva imala prioritet Visok, a samo tri Nizak. Sada ih je 13 Visok, 8 Srednji i 7 Nizak: Visok su samo zahtjevi osnovnog toka i privatnosti, a Nizak lista želja, kalendar, statistike, izvještaji, blokiranje umjetnika, vrsta obavijesti i prikaz završenih prilika. Funkcionalnosti se ne mijenjaju. | Povratna informacija asistentice na pregledu dokumentacije |
+
 
 
 ---
@@ -146,7 +148,7 @@ MVP čine svi zahtjevi s prioritetom Visok: F-RL-1 do F-RL-3, F-NU-1, F-NU-2, F-
 | ID zahtjeva | Obrazac uporabe / modul | Arhitekturna realizacija | Ispitivanje ili provjera |
 | --- | --- | --- | --- |
 | F-RL-1 | UC-01 Registracija i prijava korisnika | Web-klijent; Modul autentifikacije (Google OAuth 2.0); Modul korisnika | ST-01 Registracija umjetnika; ST-02 Registracija organizatora; ST-03 Odbijena autorizacija na Googleu; CT-01 Ponovna registracija u postojećoj ulozi; ST-04 Prijava registriranog korisnika; ST-05 Prijava neregistriranim računom; ST-06 Prijava blokiranog korisnika |
-| F-RL-2 | UC-02 Odjava korisnika| Web-klijent; Upravljanje sesijom; Modul postavki sustava| ST-07 Odjava i povratak gumbom "Natrag"; CT-02 Istek sesije; CT-03 Produljenje sesije aktivnošću |
+| F-RL-2 | UC-02 Odjava korisnika| Web-klijent; Upravljanje sesijom; Modul postavki sustava| ST-07 Odjava i povratak na prethodni prikaz; CT-02 Istek sesije; CT-03 Produljenje sesije aktivnošću |
 | F-RL-3 | Kontrola pristupa (vrijedi za sve obrasce uporabe prijavljenih korisnika) | Autorizacijski filtar na poslužitelju| ST-08 Dashboard bez prijave; CT-04 Dashboard druge uloge |
 | F-NU-1 | UC-03 Pregled javnog sadržaja| Web-klijent; Modul portfolija; Modul pretraživanja; Modul korisnika| ST-09 Prikaz javnih djela; CT-05 Pretraga djela; ST-10 Pretraga umjetnika i javni profil |
 | F-NU-2 | UC-03 Pregled javnog sadržaja| Web-klijent; Modul prilika; Modul pretraživanja| ST-11 Popis aktivnih prilika; CT-06 Pretraga i filtriranje prilika |
