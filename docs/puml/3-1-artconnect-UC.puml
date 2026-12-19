@@ -3,7 +3,7 @@
 '
 ' Svrha:    Prikazuje granicu sustava ArtConnect, primarne aktere (neprijavljeni
 '           posjetitelj, umjetnik, organizator, administrator), sekundarne
-'           aktere (Google OAuth 2.0, Google Maps API, Google Calendar API,
+'           aktere (Google OAuth 2.0, OpenStreetMap, Google Calendar API,
 '           vremenski okidač) i 13 obrazaca uporabe (UC-01 do UC-13) s
 '           odnosima <<extend>> i <<include>>. Tokovi i alternative nisu
 '           prikazani; opisani su u specifikacijama u odjeljku 3.2.
@@ -67,7 +67,7 @@ rectangle "ArtConnect" {
 
 ' --- Sekundarni akteri ---
 actor "Google OAuth 2.0" as OAuth <<vanjski sustav>>
-actor "Google Maps API" as Maps <<vanjski sustav>>
+actor "OpenStreetMap" as Maps <<vanjski sustav>>
 actor "Google Calendar API" as Calendar <<vanjski sustav>>
 actor "Vremenski okidač" as Timer <<vremenski okidač>>
 
