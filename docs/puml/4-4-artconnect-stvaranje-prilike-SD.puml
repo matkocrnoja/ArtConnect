@@ -1,0 +1,130 @@
+' ==============================================================================
+' 4-4-artconnect-stvaranje-prilike-SD.puml
+'
+' Svrha:    Prikazuje redoslijed poruka pri stvaranju prilike s privitcima (UC-09,
+'           tok A): geokodiranje adrese u web-klijentu, provjera ovlasti i unosa
+'           na poslužitelju te pohrana u PostgreSQL i AWS S3, uključujući
+'           alternativne tokove (neprepoznata adresa, nevaljan unos, neuspjela
+'           pohrana). Nije prikazano uređivanje, objava ni brisanje prilike.
+' Kod:      vite-frontend/src/Komponente/Prilike/PrilikaForma.tsx, maps/geocode.ts,
+'           api/opportunities.ts; artconnect-api/app/prilike/{rute, pomocne}.py,
+'           datoteke/rute.py (ograničenja datoteka), auth/ovisnosti.py.
+' Autor:    Luka Kauzlarić, kolegij Programsko inženjerstvo
+' AI:       Prvu inačicu izradio je AI prema izvornom kodu; autor ju je dužan
+'           pregledati i odgovara za konačni sadržaj.
+' Praćenje: Pri promjeni redoslijeda provjera ili načina pohrane privitaka
+'           uskladiti dijagram s funkcijom stvori_priliku i spremi_i_commitaj.
+'
+' Diagram level: Behavior (representative scenario)
+' Diagram type:  UML Sequence Diagram
+' Version:       1.0
+' ==============================================================================
+
+@startuml 4-4-artconnect-stvaranje-prilike-SD
+title Stvaranje prilike s privitcima (UC-09, tok A)
+
+actor "Organizator" as Organizator
+participant "Web-klijent" as Web
+participant "OpenStreetMap\n(Nominatim)" as OSM <<vanjski>>
+participant "Modul za prilike" as Prilike
+participant "Modul za datoteke" as Datoteke
+database "PostgreSQL" as DB
+participant "AWS S3" as S3 <<vanjski>>
+
+activate Organizator
+
+Organizator -> Web : 1: Ispuni obrazac(naziv,\nopis, adresa, ...)
+activate Web
+Web -> OSM : 1.1: Geokodiraj adresu(adresa)
+activate OSM
+
+alt adresa nije prepoznata ili geokoder nije dostupan
+    OSM --> Web : nema rezultata ili greška
+    deactivate OSM
+    Web --> Organizator : poruka uz polje adrese,\nspremanje je blokirano
+else adresa je prepoznata
+    OSM --> Web : formatirana adresa i koordinate
+    deactivate OSM
+    Web --> Organizator : adresa je provjerena
+end
+deactivate Web
+
+Organizator -> Web : 2: Spremi priliku\n(obrazac, privitci)
+activate Web
+
+alt adresa nije provjerena
+    Web --> Organizator : spremanje je blokirano
+else adresa je provjerena ili nije unesena
+    Web -> Prilike : 2.1: POST /prilike/create(podaci, privitci, kolačić sesije)
+    activate Prilike
+
+    Prilike -> DB : 2.1.1: Provjeri sesiju i ulogu()
+    activate DB
+    deactivate DB
+
+    alt nema valjane sesije ili je račun blokiran
+        Prilike --> Web : 401
+    else uloga nije organizator
+        Prilike --> Web : 403
+    else prijavljen organizator
+        Prilike -> Datoteke : 2.1.2: Dohvati\nograničenja privitaka()
+        activate Datoteke
+
+        Datoteke -> DB : 2.1.2.1: Dohvati\npostavke sustava()
+        activate DB
+        DB --> Datoteke : vrste, najveća veličina i\nbroj datoteka
+        deactivate DB
+
+        Datoteke --> Prilike : ograničenja
+        deactivate Datoteke
+
+        Prilike -> DB : 2.1.3: Provjeri šifre vrste i područja()
+        activate DB
+        DB --> Prilike : šifre su aktivne
+        deactivate DB
+
+        Prilike -> Prilike : 2.1.4: Provjeri\nunos i privitke()
+
+        alt unos ili privitci nisu valjani
+            Prilike --> Web : 400, 413, 415 ili 422 s porukom za korisnika
+        else sve je valjano
+            Prilike -> DB : 2.1.5: Spremi priliku(status "priprema")
+            activate DB
+            deactivate DB
+
+            loop za svaki privitak
+                Prilike -> DB : 2.1.6: Spremi podatke privitka()
+                activate DB
+                deactivate DB
+
+                Prilike -> S3 : 2.1.7: Prenesi objekt()
+                activate S3
+                deactivate S3
+            end
+
+            alt upis ili prijenos nije uspio
+                Prilike -> DB : 2.1.8: Poništi transakciju()
+                activate DB
+                deactivate DB
+
+                Prilike -> S3 : 2.1.9: Obriši već prenesene objekte()
+                activate S3
+                deactivate S3
+
+                Prilike --> Web : greška (500)
+            else uspjeh
+                Prilike -> DB : 2.1.10: Potvrdi transakciju()
+                activate DB
+                deactivate DB
+
+                Prilike --> Web : 201 i stvorena prilika
+            end
+        end
+    end
+    deactivate Prilike
+    Web --> Organizator : potvrda ili poruka o grešci
+end
+deactivate Web
+deactivate Organizator
+
+@enduml

@@ -112,59 +112,49 @@ Poslužitelj je podijeljen u četiri sloja, a ovisnosti idu prema domeni.
 
 ## 4.4 Ponašanje tijekom izvođenja
 
-**Cilj:** Objasniti jednu važnu interakciju među dijelovima koji se izvode i životni ciklus jednog smislenog objekta. Odaberite primjere koji otkrivaju odluke ili neuspješne putove umjesto izrade dijagrama za svaku CRUD radnju.
+
+Odabrani su stvaranje prilike s privitcima (UC-09) i životni ciklus prilike. Oba su implementirana u glavnoj grani, osim prijelaza koji su izričito označeni kao planirani.
 
 ### 4.4.1 Reprezentativni UML sekvencijski dijagram
 
-**Cilj:** Prikazati redoslijed poruka za jedan reprezentativni scenarij i odgovore na važnu alternativu.
+**Scenarij:** Stvaranje prilike s privitcima (UC-09, tok A).
 
-**Scenarij:** [Naziv interakcije; dodajte UC ID ako postoji.]  
-**sekvencijski dijagram:** [Ugradite čitljiv UML sekvencijski dijagram.]  
-**PlantUML izvor:** [Poveznica na odgovarajuću `.puml` datoteku.]
+![Sekvencijski dijagram stvaranja prilike s privitcima](./diagrams/4-4-artconnect-stvaranje-prilike-SD.svg)
 
-<details>
-<summary><strong>Odabir lokacije, provjera valjanosti i podnošenje prijave</strong></summary>
+**Slika 4.4. Sekvencijski dijagram stvaranja prilike s privitcima**
 
-**Primjer — CrisisMap:** Građanin podnosi prijavu kriznog događaja nakon što ručno odabere lokaciju ili zatraži položaj uređaja. Interakcija prikazuje i što se događa kada je pristup lokaciji odbijen, podaci prijave nisu valjani ili pohrana ne uspije.
+**PlantUML izvor:** [izvor](./puml/4-4-artconnect-stvaranje-prilike-SD.puml)  
+**Kod:** [PrilikaForma.tsx](../vite-frontend/src/Komponente/Prilike/PrilikaForma.tsx), [geocode.ts](../vite-frontend/src/maps/geocode.ts), [prilike/rute.py](../artconnect-api/app/prilike/rute.py), [prilike/pomocne.py](../artconnect-api/app/prilike/pomocne.py)
 
-![Sekvencijski dijagram podnošenja prijave kriznog događaja](./assets/diagrams/4-4-crisismap-report-submission-SD.svg)
+Organizator ispunjava obrazac, a preglednik adresu prije slanja geokodira preko Nominatima. Zahtjev `POST /prilike/create` nosi podatke i privitke, a poslužitelj provjerava sesiju i ulogu, ograničenja privitaka (preko modula za datoteke), šifre i sam unos. Zatim upisuje priliku sa statusom „Priprema”, a za svaki privitak redak u bazu i objekt na S3. Transakcija se potvrđuje tek na kraju. Provjere u klijentu služe samo za brzu povratnu informaciju, a mjerodavne su one na poslužitelju. Alternativni tokovi su sljedeći.
 
-**Slika 4.4. Sekvencijski dijagram podnošenja prijave kriznog događaja**
+| Situacija | Gdje se otkriva | Ishod |
+| --- | --- | --- |
+| Adresa nije prepoznata ili Nominatim nije dostupan | Web-klijent | Poruka uz polje adrese, zahtjev se ne šalje. |
+| Nema sesije, sesija je istekla ili je račun blokiran | Poslužitelj (modul `auth`) | 401. |
+| Prijavljeni korisnik nije organizator | Poslužitelj (`require_role`) | 403. |
+| Prazan naziv ili opis, rok u prošlosti, događanje prije roka, nevaljane koordinate ili šifra | Poslužitelj (`provjeri_unos`) | 422 s porukom za korisnika. |
+| Previše privitaka, nedopuštena vrsta ili prevelika datoteka | Poslužitelj (`provjeri_privitke`) | 400, 415 odnosno 413 s porukom. |
+| S3 nije podešen, a poslani su privitci | Poslužitelj (`get_s3`) | 503; transakcija nije potvrđena pa se prilika ne sprema. |
+| Upis u bazu ili prijenos na S3 ne uspije | Poslužitelj (`spremi_i_commitaj`) | Baza se poništava, već preneseni objekti brišu se s S3, a klijent prima grešku i prikazuje poruku da spremanje nije uspjelo. |
 
-**PlantUML izvor:** [izvor](./puml/4-4-crisismap-report-submission-SD.puml)
-
-**Analiza primjera:** Dva načina odabira lokacije te alternative provjere i pohrane imaju različite posljedice za korisnika; usporedite ih s odgovarajućim obrascem uporabe i njegovim alternativnim tijekovima. API preglednika za lokaciju mogućnost je preglednika; web-klijent, API, usluga i pohrana odgovaraju prikazu komponenata. Odaberite grane koje pomažu objasniti scenarij vašeg projekta i završni dijagram uskladite s implementiranom interakcijom.
-
-</details>
+Baza i S3 ne mogu se potvrditi zajedno, pa poslužitelj pri neuspjehu sam čisti S3. Ako i to brisanje ne uspije, na S3 ostaju objekti koje nijedan redak ne referencira. Objava prilike zasebna je radnja (`POST /prilike/objavi/{id}`) i nije dio dijagrama.
 
 ### 4.4.2 Reprezentativni UML dijagram stanja
 
-**Cilj:** Prikazati važna stanja jednog domenskog objekta ili eksplicitno upravljanog načina rada sustava te događaje ili uvjete koji ih mijenjaju.
+**Vlasnik stanja i razlog odabira:** Prilika. Stanje se pamti u stupcu `prilike.status` (enumeracija `status_prilike`, vidi 4.3.1) i određuje vidi li je javnost, smije li se uređivati i primaju li se prijave.
 
-**Vlasnik stanja i razlog odabira:** [Navedite objekt ili način rada sustava, kako se njegovo stanje prepoznaje i zašto su prijelazi važni.]  
-**Dijagram stanja:** [Ugradite čitljiv UML dijagram stanja.]  
-**PlantUML izvor:** [Poveznica na odgovarajuću `.puml` datoteku.]
+![Dijagram stanja prilike](./diagrams/4-5-artconnect-prilika-SM.svg)
 
-<details>
-<summary><strong>Složeno stanje sustava: koordinacija događaja i dostupnost usluge</strong></summary>
+**Slika 4.5. Dijagram stanja prilike**
 
-**Primjer — CrisisMap:** Ovaj primjer ne prikazuje životni ciklus jednog domenskog objekta, nego dva neovisna aspekta stanja cijelog sustava CrisisMap. Jedna regija opisuje način koordinacije kriznog događaja, a druga opaženu dostupnost usluge. Budući da se ta dva aspekta mogu mijenjati neovisno jedan o drugome, prikazani su kao ortogonalne regije istog složenog stanja sustava.
+**PlantUML izvor:** [izvor](./puml/4-5-artconnect-prilika-SM.puml)  
+**Kod:** [prilike/rute.py](../artconnect-api/app/prilike/rute.py), [zatvori_prijave.py](../artconnect-api/app/prilike/zatvori_prijave.py), [1_enumeracije.sql](../db-sql/1_enumeracije.sql)
 
-![Dijagram stanja prijave kriznog događaja](./assets/diagrams/4-5-crisismap-system-SM.svg)
+Nova prilika je u stanju „Priprema” i vidi je samo organizator. Objavom, uz rok u budućnosti, prelazi u „Otvoreno za prijave” i prikazuje se na stranici Otvorene prilike; objavljenoj prilici rok se smije samo produžiti. Po isteku roka prelazi u „Prijave zatvorene”, a taj prijelaz jedini pokreće Vremenski okidač (cron), pa popis otvorenih prilika dodatno traži da rok bude u budućnosti. Odabir se može započeti samo uz barem jednu prijavu i nakon njega nema povratka, a uređivanje se odbija (409). Prilika se može obrisati u svakom stanju dok nema prijava.
 
-**Slika 4.5. Dijagram stanja sustava s ortogonalnim regijama**
+Isprekidani prijelazi planirani su obrascima uporabe, ali još nisu implementirani: završetak odabira (UC-10) ovisi o prijavama (#32 i #33), a prisilno zatvaranje i ponovno otvaranje (UC-09, tok B) u kodu ne postoji. Uklanjanje prilike od strane moderatora nije stanje jer se bilježi stupcem `uklonjeno_zbog`.
 
-**PlantUML izvor:** [izvor](./puml/4-5-crisismap-system-SM.puml)
-
-**Analiza primjera:** Vlasnik stanja u ovom je primjeru sustav CrisisMap, a ne pojedinačna prijava kriznog događaja. Dvije ortogonalne regije opisuju stanja koja vrijede istodobno: način koordinacije kriznog događaja i dostupnost usluge. Promjena stanja u jednoj regiji ne mora promijeniti stanje u drugoj; primjerice, aktivni krizni događaj može postojati dok je usluga potpuno ili djelomično dostupna.
-
-Prijelazi imaju imenovane događaje ili uvjete, a grane nakon oporavka poslužiteljskog sustava uzimaju u obzir da pružatelj kartografskih usluga može i dalje biti nedostupan. Time primjer pokazuje situaciju u kojoj ortogonalne regije imaju stvarnu semantičku svrhu, a nisu samo način vizualnog grupiranja elemenata.
-
-Ovo je napredniji primjer dijagrama stanja. Koristite takav oblik samo ako sustav stvarno održava dva ili više međusobno neovisnih aspekata stanja koji se mogu mijenjati istodobno. Za projekt u kojem je važan životni ciklus jednog objekta, primjerice prijave, rezervacije ili narudžbe, jednostavniji dijagram stanja tog objekta obično je prikladniji. Složenost dijagrama nije kriterij vrednovanja.
-
-Pri završnom pregledu svaki prikazani prijelaz i uvjet usporedite s ponašanjem koje implementirana aplikacija stvarno podržava.
-
-</details>
 
 ## 4.5 Zapisi arhitekturnih odluka
 

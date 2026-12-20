@@ -1,0 +1,65 @@
+' ==============================================================================
+' 4-5-artconnect-prilika-SM.puml
+'
+' Svrha:    Prikazuje životni ciklus prilike (stupac prilike.status, enumeracija
+'           status_prilike): stanja, događaje i uvjete prijelaza. Pune strelice
+'           su implementirane u kodu, a isprekidane su planirane obrascem
+'           uporabe, ali još nisu implementirane.
+' Kod:      artconnect-api/app/prilike/rute.py (objavi, zapocni-odabir, update,
+'           delete), prilike/zatvori_prijave.py (cron), db-sql/1_enumeracije.sql.
+' Autor:    Luka Kauzlarić, kolegij Programsko inženjerstvo
+' AI:       Prvu inačicu izradio je AI prema izvornom kodu; autor ju je dužan
+'           pregledati i odgovara za konačni sadržaj.
+' Praćenje: Pri implementaciji završetka odabira (UC-10) i prisilnog zatvaranja
+'           i ponovnog otvaranja (UC-09) pretvoriti isprekidane prijelaze u pune.
+'
+' Diagram level: Behavior (representative object)
+' Diagram type:  UML State Machine Diagram
+' Version:       1.0
+' ==============================================================================
+
+@startuml 4-5-artconnect-prilika-SM
+title Životni ciklus prilike
+
+skinparam state {
+    BackgroundColor White
+}
+
+state "Priprema" as Priprema
+state "Otvoreno za prijave" as Otvoreno
+state "Prijave zatvorene" as Zatvoreno
+state "U procesu odabira" as Odabir
+state "Završeno" as Zavrseno
+
+Priprema : vidljiva samo organizatoru
+Priprema : uređivanje je dopušteno
+
+Otvoreno : prikazuje se na stranici Otvorene prilike
+Otvoreno : uređivanje je dopušteno, rok se smije samo produžiti
+
+Zatvoreno : uređivanje nije dopušteno (409)
+
+Odabir : uređivanje nije dopušteno (409)
+
+Zavrseno : status je konačan
+
+[*] --> Priprema : stvaranje prilike
+Priprema --> Otvoreno : objava\n[rok prijave je u budućnosti]
+Otvoreno --> Zatvoreno : istek roka\n(Vremenski okidač, rok <= now())
+Zatvoreno --> Odabir : početak odabira\n[postoji barem jedna prijava]
+Odabir -[dashed]-> Zavrseno : završetak odabira (UC-10)\n[planirano]
+Zavrseno -[dashed]-> [*]
+
+Otvoreno -[dashed]-> Zatvoreno : prisilno zatvaranje\n[planirano]
+Zatvoreno -[dashed]-> Otvoreno : ponovno otvaranje\n[planirano]
+
+Priprema --> [*] : brisanje\n[nema prijava]
+
+note as BrisanjeNapomena
+  Brisanje (bez prijava) moguće je i
+  u ostalim stanjima; prilika s prijavama
+  ne briše se (409).
+end note
+
+
+@enduml
