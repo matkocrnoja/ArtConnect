@@ -13,19 +13,18 @@ from app.jezgra.baza import get_db
 from app.jezgra.s3 import get_bucket, get_s3, kljuc_datoteke_prilike
 from app.prilike.modeli import PrilikaUnos
 
-# tablica prijava jos ne postoji pa se zasad uvijek vraca ovaj broj, namjerno velik da se prilika ne moze slucajno obrisati
-# zbog toga brisanje uvijek vraca 409, a odabir se uvijek moze zapoceti (i na frontendu pise da prilika ima 99999999 prijava)
-# kad tablica bude postojala mijenja se samo funkcija broj_prijava, a ovo se brise
-PRIVREMENI_BROJ_PRIJAVA = 99_999_999
-
 # statusi u kojima organizator jos smije mijenjati priliku
 # isto pravilo je i na frontendu (razlogZabraneUredivanja u api/pravilaPrilika.ts) pa ako se mijenja ovdje treba i tamo
 STATUSI_ZA_UREDIVANJE = ("priprema", "otvoreno_za_prijave")
 
 
-# privremeno dok ne postoji tablica prijava (vidi PRIVREMENI_BROJ_PRIJAVA gore)
+# povucene prijave se brisu iz tablice pa se ne broje
+# koristi se za broj_prijava u odgovoru, zabranu brisanja prilike (409) i provjeru u zapocni_odabir
 def broj_prijava(db: Session, prilika_id: uuid.UUID) -> int:
-    return PRIVREMENI_BROJ_PRIJAVA
+    return db.execute(
+        text("SELECT count(*) FROM prijave WHERE prilika_id = :prilika_id"),
+        {"prilika_id": prilika_id},
+    ).scalar_one()
 
 
 # putanja preko koje frontend dohvaca privitak, prije slanja datoteke provjerava se pristup u datoteke/pristup.py
