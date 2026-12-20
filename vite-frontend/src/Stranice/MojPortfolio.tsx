@@ -9,6 +9,7 @@ import ProfilTekstovi from "../Komponente/Portfolio/ProfilTekstovi";
 import { ApiError, deleteArtwork, getArtwork, getPortfolio, porukaGreske } from "../api/portfolio";
 import type { Artwork, Portfolio } from "../api/types";
 import { showError, showSuccess, showWarning } from "../KorisnickeNotifikacije/KorisnickeNotifikacije";
+import Sudjelovanja from "../Komponente/Portfolio/Sudjelovanja";
 
 type Formular = { artwork?: Artwork };
 
@@ -178,6 +179,7 @@ export default function MojPortfolio() {
                                 onDelete={obrisi}
                                 onPreview={pregledaj}
                             />
+                            <Sudjelovanja/>
                         </>
                     )}
                 </Stack>
