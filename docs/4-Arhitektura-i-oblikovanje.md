@@ -59,8 +59,6 @@ Vanjske usluge nalaze se izvan granice sustava. Google prijavu poziva poslužite
 
 ### 4.3.1 ER dijagram i model podataka
 
-**Cilj:** Prikazati važne pohranjene entitete, njihove identifikatore i veze te dovoljno atributa za razumijevanje podataka aplikacije. ER dijagram odvojen je od reprezentativnog UML dijagrama razreda u nastavku.
-
 Model podataka prikazuje sve trajne podatke platforme, od korisnika i portfolija do prilika, prijava i obavijesti.
 
 ![ER dijagram](./diagrams/4-2-artconnect-data-ERD.svg)
@@ -79,7 +77,7 @@ Model podataka prikazuje sve trajne podatke platforme, od korisnika i portfolija
 
 **Važne odluke modela:** Identifikatori su UUID-ovi, a statusi enumeracije. Umjetnik, organizator i administrator zasebni su entiteti jer isti Google račun može imati više uloga. Šifrarnici se isključuju zastavicom `aktivno`, a djela i prilike „mekim brisanjem” (`uklonjeno_u` i razlog), jer ih stare prijave i obavijesti i dalje referenciraju. Umjetnik se na priliku može prijaviti najviše jednom, a djela u prijavi vezana su entitetom `Djelo u prijavi` koji pamti autora, kako se ne bi prijavila tuđa djela. Datoteke djela leže u S3 bucketu, a baza čuva samo metapodatke. Pravila tipa „barem jedan” (npr. djelo ima barem jednu datoteku) provjerava aplikacija, a ne baza.
 
-**Razlike između modela i trenutačne implementacije:** Na grani `master` kod koristi tablice `umjetnici`, `organizatori`, `administratori`, `djela`, `datoteke_djela`, `podrucja_djelovanja`, `umjetnici_podrucja` i `postavke_sustava`, a `prijave`, `prijave_djela` i `prilike` samo čita pri provjeri uklanjanja djela. Ostali entiteti (npr. obavijesti, pozivi, lista želja) planirani su modelom, ali ih kod još ne koristi.
+**Razlike između modela i trenutačne implementacije:** Na grani `master` kod koristi tablice `umjetnici`, `organizatori`, `administratori`, `djela`, `datoteke_djela`, `podrucja_djelovanja`, `umjetnici_podrucja` i `postavke_sustava`, a tablice `vrste_prilika`, `prilike` i `datoteke_prilike` čita i mijenja modul za prilike. Tablice `prijave` i `prijave_djela` kod samo čita pri provjeri uklanjanja djela. Ostali entiteti (npr. obavijesti, pozivi, lista želja) planirani su modelom, ali ih kod još ne koristi.
 
 
 ### 4.3.2 Reprezentativni UML dijagram razreda
@@ -158,113 +156,77 @@ Isprekidani prijelazi planirani su obrascima uporabe, ali još nisu implementira
 
 ## 4.5 Zapisi arhitekturnih odluka
 
-**Cilj:** Sačuvati razloge i obrazložiti odabrane važne arhitekturne odluke kada tablica u odjelku 4.1 nije dovoljna za očuvanje konteksta, razmatranih alternativa i prihvaćenih kompromisa.
+Tablica u odjeljku 4.1 navodi odluke i kompromise ukratko. Ovdje su zapisane tri odluke čije obrazloženje treba sačuvati i nakon promjene implementacije: usklađivanje baze i S3 pri stvaranju prilike, zatvaranje prijava izvan API-ja i geokodiranje u pregledniku.
 
-Napišite nekoliko ADR-a za važne odluke čije obrazloženje, alternative i kompromis treba sačuvati. Ostale arhitekturne odluke dovoljno je zabilježiti u tablici.
+| ID | Odluka | Status |
+| --- | --- | --- |
+| ADR-01 | Upis u bazu i prijenos na S3 u jednoj transakciji s kompenzacijom | Prihvaćeno |
+| ADR-02 | Zatvaranje prijava po isteku roka kao zasebna naredba koju pokreće cron | Prihvaćeno |
+| ADR-03 | Geokodiranje adrese u pregledniku, a koordinate se spremaju uz priliku | Prihvaćeno |
 
-**Detaljni zapis arhitekturne odluke (engl. Architecture Decision Record, ADR), kada odluka zahtijeva dodatno objašnjenje:**
-
-### ADR-[ID]: [Naslov odluke]
-
-| Polje | Zapis odluke |
-| --- | --- |
-| Kontekst i cilj | [Koji je arhitekturni problem učinio ovu odluku potrebnom?] |
-| Kriteriji odluke | [Što je timu stvarno bilo važno?] |
-| Razmatrane alternative | [Realne mogućnosti koje je tim razmotrio, ukratko.] |
-| Odluka i obrazloženje | [Odabrana mogućnost, zašto je odabrana i čega se tim odrekao.] |
-| Status | [Predloženo, prihvaćeno ili zamijenjeno; ako je primjenjivo, poveznica na novu odluku.] |
-
-ADR pišite samo za odluku čije će obrazloženje ostati važno i nakon promjene implementacije. Značajna promjena odluke može se zabilježiti novim ADR-om koji zamjenjuje stari; rutinski odabiri alata ne trebaju detaljne zapise. Promjene dogovorenog opsega pripadaju zahtjevima i njihovoj povijesti promjena; povratna informacija o zadatku ostaje uz odgovarajući zadatak.
-
-<details>
-<summary><strong>Odabir jednog poslužiteljskog sustava umjesto zasebno postavljenih usluga</strong></summary>
-
-**Primjer — CrisisMap, ADR-01:**
-
-| ID | Datum | Odluka | Razmatrana alternativa | Obrazloženje i kompromis | Status |
-| --- | --- | --- | --- | --- | --- |
-| ADR-01 | [Datum odluke] | Jedan poslužiteljski API za obradu prijava | Zasebno postavljene usluge za prijave i resurse | Manji napor postavljanja i integracije za odobreni opseg; kvar poslužiteljskog sustava može utjecati na obje funkcionalnosti. | Prihvaćeno |
-
-### ADR-01: Jedan poslužiteljski API za obradu prijava
+### ADR-01: Upis u bazu i prijenos na S3 u jednoj transakciji s kompenzacijom
 
 | Polje | Zapis odluke |
 | --- | --- |
-| Kontekst i cilj | Tim tijekom jednog semestra mora izraditi i javno postaviti prijavljivanje kriznih događaja i prikaz usmjeren na kartu. |
-| Kriteriji odluke | Tim može izraditi, integrirati, postaviti i objasniti rješenje; komponente i dalje imaju prepoznatljive odgovornosti. |
-| Razmatrane alternative | **Jedan poslužiteljski sustav:** moduli dijele aplikaciju koja se postavlja kao cjelina. **Zasebne usluge:** svaka se može izvoditi neovisno, ali zahtijeva dodatni rad na integraciji i postavljanju. |
-| Odluka i obrazloženje | Odabrati jedan poslužiteljski sustav s jasno odvojenim odgovornostima vezanim uz prijave. Time se smanjuje rad na postavljanju, uz prihvaćanje da kvar tog sustava može istodobno utjecati na rad s prijavama. |
+| Kontekst i cilj | Prilika s privitcima mora završiti u dvije pohrane, PostgreSQL-u i S3-u, koje se ne mogu potvrditi zajedno. Ključ objekta na S3 sadrži identifikator retka datoteke (`prilike/{organizator}/{prilika}/{datoteka}`), pa redak mora postojati prije prijenosa. |
+| Kriteriji odluke | Korisnik ne smije vidjeti priliku bez privitaka ni privitak bez datoteke; na S3 treba ostajati što manje objekata bez retka u bazi; rješenje ne smije tražiti dodatnu infrastrukturu (red poruka, pozadinski proces). |
+| Razmatrane alternative | **Prvo S3, pa baza:** ključ bi se morao odrediti prije retka, a pri neuspjehu upisa na S3 bi ostali objekti. **Privitci naknadno u pozadini:** prilika bi neko vrijeme postojala bez privitaka i trebao bi pozadinski proces. **Transakcija s kompenzacijom:** odabrano. |
+| Odluka i obrazloženje | Prilika i retci privitaka upisuju se u otvorenu transakciju, zatim se objekti prenose na S3, a transakcija se potvrđuje tek na kraju. Pri neuspjehu baza se poništava, a već preneseni objekti brišu (funkcija `spremi_i_commitaj`, vidi 4.4.1). Tim se odriče jednostavnosti jednog zahtjeva bez čišćenja: transakcija je otvorena dok traje prijenos, a ako i brisanje s S3 ne uspije, ostaju objekti bez retka u bazi (vidi 4.7). |
 | Status | Prihvaćeno. |
 
-**Analiza primjera:** Strategija rješenja navodi trenutačni pristup; ADR-01 čuva alternative i kriterije koji su do njega doveli. Dijagrami komponenata i razmještaja trebaju odražavati odabrani pristup kako se sustav razvija. Zaseban ADR koristan je za važnu odluku, a ne za svaki odabir alata.
+### ADR-02: Zatvaranje prijava po isteku roka kao zasebna naredba koju pokreće cron
 
-</details>
+| Polje | Zapis odluke |
+| --- | --- |
+| Kontekst i cilj | Prilika mora prestati primati prijave kad istekne rok, bez ičije radnje u aplikaciji (vidi 4.4.2). |
+| Kriteriji odluke | Promjena se mora dogoditi i kad nitko ne koristi aplikaciju; ne smije ovisiti o broju instanci ni o ponovnom pokretanju API-ja; ne smije se preklapati s organizatorovim izmjenama iste prilike. |
+| Razmatrane alternative | **Planer unutar API procesa:** vezan je uz život procesa i ponavlja se u svakoj instanci. **Samo usporedba roka pri čitanju:** status u bazi ostaje netočan, pa bi svaka provjera (uređivanje, početak odabira) morala ponavljati usporedbu. **Zasebna naredba koju pokreće cron:** odabrano. |
+| Odluka i obrazloženje | Naredba `python -m app.prilike.zatvori_prijave` izvodi jedan `UPDATE … WHERE status = 'otvoreno_za_prijave' AND prijave_do <= now() RETURNING …` u jednoj transakciji, pa upit istodobno bira i zaključava retke i nema razmaka u kojem bi organizator mogao promijeniti priliku. Posljedica je da raspored (crontab) nije dio repozitorija, a između isteka roka i sljedećeg pokretanja status je zastario; zato popis otvorenih prilika dodatno traži da je rok u budućnosti. |
+| Status | Prihvaćeno. |
+
+### ADR-03: Geokodiranje adrese u pregledniku, a koordinate se spremaju uz priliku
+
+| Polje | Zapis odluke |
+| --- | --- |
+| Kontekst i cilj | Karta prikazuje prilike, pa adresu treba pretvoriti u koordinate. Nominatim je besplatan i bez API ključa, ali traži najviše jedan upit u sekundi, prepoznatljivu aplikaciju i ponovnu uporabu rezultata. |
+| Kriteriji odluke | Bez ključa i troška; poštivanje pravila Nominatima; prikaz karte ne smije geokodirati pri svakom otvaranju. |
+| Razmatrane alternative | **Geokodiranje na poslužitelju pri spremanju:** svi upiti dolazili bi s jedne adrese i dijelili bi ograničenje od jednog upita u sekundi, pa bi poslužitelju trebali red i predmemorija. **Geokodiranje pri prikazu karte:** mnogo upita i sporiji prikaz. **Geokodiranje u pregledniku pri unosu adrese:** odabrano. |
+| Odluka i obrazloženje | Preglednik pri unosu adrese upućuje upite Nominatimu s razmakom od 1,1 s i pamti rezultate, a formatirana adresa i koordinate spremaju se uz priliku (`geo_sirina`, `geo_duzina`). Prikaz karte zato ne treba geokoder. Cijena je što poslužitelj provjerava samo raspon koordinata (i u modelu i u bazi), ne i da odgovaraju adresi, a spremanje adrese ovisi o dostupnosti Nominatima. |
+| Status | Prihvaćeno. |
 
 ## 4.6 Zajednička pravila oblikovanja (engl. Cross-cutting concerns)
 
-**Cilj:** Prepoznati i opisati globalna pravila i mehanizme oblikovanja koji se primjenjujuju u više dijelova aplikacije, navesti gdje se planira primijeniti i ažurirati objašnjenje kako implementacija poprima konačan oblik. Uključite samo pravila koja su važna za ovaj projekt.
-
-**Implementirani mehanizmi:**
+Tablica navodi pravila koja se primjenjuju u više dijelova poslužitelja i mjesto u kodu gdje se provode.
 
 | Aspekt | Mehanizam | Pravilo | Mjesto primjene |
 | --- | --- | --- | --- |
-| [Npr. Sigurnost] | [Npr. Autorizacija korisnika] | [Npr. Ovlasti se provjeravaju na poslužiteljskoj strani za svaki zaštićeni zahtjev; skrivanje elemenata korisničkog sučelja nije dovoljna zaštita.] | [Npr. Middleware za autorizaciju / zaštita API usmjernika.] |
-| [Npr. Validacija podataka] | [Npr. Provjera ulaznih podataka] | [Npr. Geoprostorni podaci, uključujući koordinate, provjeravaju se prije pohrane.] | [Npr. Sloj za obradu zahtjeva / odgovarajuća usluga.] |
-
-<details>
-<summary><strong>Primjer zajedničkih pravila i mehanizama</strong></summary>
-
-**Primjer — CrisisMap:**
-
-| Aspekt | Mehanizam | Pravilo | Mjesto primjene |
-| --- | --- | --- | --- |
-| Sigurnost | Autorizacija moderiranja prijava | Ovlasti moderatora provjeravaju se na poslužiteljskoj strani prije odobravanja ili odbijanja prijave; skrivanje gumba u korisničkom sučelju nije dovoljna zaštita. | Poslužiteljski dio funkcionalnosti za moderiranje prijava. |
-| Validacija podataka | Provjera lokacije prijave | Nedostajuće ili nevaljane koordinate odbijaju se prije pohrane prijave. | Obrada podnošenja prijave. |
-| Aspekt | Mehanizam | Pravilo | Mjesto primjene |
-| Upravljanje ovisnostima | Injektiranje ovisnosti | Objekt koji provodi poslovnu logiku ne stvara sam konkretnu implementaciju repozitorija, nego potrebnu ovisnost prima izvana. | `ReportWorkflow` prima implementaciju sučelja `ReportRepository` pri stvaranju objekta. |
-
-**Analiza primjera:** Prvi redak pokazuje sigurnosno pravilo koje se provodi neovisno o korisničkom sučelju, a drugi pravilo provjere podataka prije pohrane. U vlastitoj dokumentaciji navedite samo aspekte koji se stvarno primjenjuju u projektu te konkretno mjesto njihove primjene.
-
-Obrasci poput injektiranja ovisnosti (engl. Dependency Injection) ili repozitorija (engl. Repository) pripadaju ovdje samo kada ih kod stvarno koristi i kada objašnjavaju zajedničko pravilo oblikovanja. Tvrdnja „sustav koristi autentikaciju” sama po sebi ne govori čitatelju gdje se provjera provodi niti što štiti. Sigurnost, bilježenje događaja i obrada pogrešaka ne trebaju svaki zaseban pododjeljak po zadanom pravilu.
-
-</details>
+| Sigurnost | Provjera sesije i uloge na poslužitelju | Svaki zaštićeni zahtjev provjerava kolačić sesije, istek, postojanje i blokiranost korisnika (401), a zatim ulogu (403). Skrivanje elemenata u sučelju nije zaštita. | `get_current_user` i `require_role` u [`auth/ovisnosti.py`](../artconnect-api/app/auth/ovisnosti.py), uključeni u rute kao FastAPI ovisnosti. |
+| Sigurnost | Vlasništvo nad resursima | Umjetnik mijenja samo vlastita djela, a organizator samo vlastite prilike; datoteke djela dostupne su vlasniku ili javno ako djelo nije uklonjeno. | `vlastita_prilika` u [`prilike/pomocne.py`](../artconnect-api/app/prilike/pomocne.py), [`datoteke/pristup.py`](../artconnect-api/app/datoteke/pristup.py), upiti s `umjetnik_id` u [`portfolio/rute.py`](../artconnect-api/app/portfolio/rute.py). |
+| Sigurnost | Potpisani tokeni sa svrhom | Token sesije i token registracije potpisani su tajnim ključem (najmanje 32 znaka) i nose polje „svrha”, pa se jedan ne može upotrijebiti umjesto drugog. Kolačić je httpOnly. | [`auth/sesija.py`](../artconnect-api/app/auth/sesija.py), [`jezgra/postavke.py`](../artconnect-api/app/jezgra/postavke.py). |
+| Validacija podataka | Provjera na više razina | Unos se provjerava u pregledniku radi brze povratne informacije, na poslužitelju u modelima (npr. raspon koordinata) i u funkcijama `provjeri_unos` i `provjeri_privitke`, a baza zadnja brani ograničenjima `CHECK` i stranim ključevima. | [`prilike/modeli.py`](../artconnect-api/app/prilike/modeli.py), [`prilike/pomocne.py`](../artconnect-api/app/prilike/pomocne.py), [`db-sql`](../db-sql). |
+| Obrada pogrešaka | Strojno čitljive oznake | Poslužitelj vraća `HTTPException` s odgovarajućim statusom i kratkom oznakom (`nije_prijavljen`, `sesija_istekla`, `racun_blokiran`, `zabranjen_pristup`), a klijent ih prevodi u poruke za korisnika. | [`auth/ovisnosti.py`](../artconnect-api/app/auth/ovisnosti.py), [`vite-frontend/src/api/poruke.ts`](../vite-frontend/src/api/poruke.ts). |
+| Konfiguracija | Postavke iz okoline i iz baze | Tajne i adrese čitaju se iz `.env`, a S3 je neobavezan (rute za datoteke tada vraćaju 503). Trajanje sesije i ograničenja datoteka čitaju se iz tablice `postavke_sustava`, pa ih administrator može mijenjati bez izmjene koda. | [`jezgra/postavke.py`](../artconnect-api/app/jezgra/postavke.py), `trajanje_sesije_s`, `dohvati_postavke_media`. |
+| Upravljanje ovisnostima | Injektiranje ovisnosti (FastAPI `Depends`) | Rute ne otvaraju same vezu s bazom ni ne čitaju sesiju, nego ih primaju izvana (`get_db`, `get_current_user`, `vlastita_prilika`, `dohvati_postavke_media`). | Parametri funkcija u svim `rute.py`. |
+| Konzistentnost podataka | Transakcija s kompenzacijom | Upis u bazu i prijenos na S3 potvrđuju se zajedno, a pri neuspjehu se poništavaju i brišu preneseni objekti (ADR-01). | `spremi_i_commitaj` u [`prilike/pomocne.py`](../artconnect-api/app/prilike/pomocne.py). |
 
 ## 4.7 Arhitekturni rizici i tehnički dug
 
-**Cilj:** Navesti stvarne tehničke ili domenske rizike i svjesno prihvaćene kompromise oblikovanja, njihove posljedice i način na koji ih tim obrađuje.
-
 **Tehnički rizici i dug**
-
-| Rizik ili kompromis | Posljedica | Odgovor na rizik  |
-| --- | --- | --- |
-| *Npr. Pohrana slika u lokalni file sustav* | *Pri ponovnom pokretanju kontejnera slike će biti izgubljene.* | *Prihvaćeni tehnički dug za demo verziju. U budućnosti planirana migracija na S3 (AWS).* |
-| *Npr. Nepostojanje paginacije na API-ju* | *Moguće usporenje klijenta pri dohvaćanju velike količine podataka iz baze.* | *Ograničen broj testnih unosa. Dodavanje paginacije ostavljeno za sljedeću iteraciju.* |
-|  |  |  |
-
-**Poslovni ili domenski rizici, ako su značajni**
-
-| Rizik | Posljedica | Odgovor na rizik |
-| --- | --- | --- |
-| **Jedna instanca aplikacije obrađuje prijave** | Kvar poslužitelja (hostinga) privremeno onemogućuje nove prijave. | Prihvaćeno u okviru ograničenja projekta za kolegij; tim ne tvrdi da postoji automatsko prebacivanje na pričuvni sustav (failover). |
-| **Nedostupnost vanjskke kartografske usluge** | Prikaz karte može prestati raditi iako su pohranjene prijave u bazi i dalje dostupne. | Implementirana je korisniku vidljiva poruka o pogrešci uz alternativu pregleda prijava u tekstualnom obliku. |
-|  |  |  |
-
-<details>
-<summary><strong>Primjer tehničkih i domenskih rizika</strong></summary>
-
-**Primjer — CrisisMap, tehnički rizici:**
 
 | Rizik ili kompromis | Posljedica | Odgovor na rizik |
 | --- | --- | --- |
-| Jedna instanca aplikacije obrađuje podnošenje prijava. | Kvar smještaja aplikacije privremeno onemogućuje nove prijave. | Rizik je prihvaćen za opseg projekta; ne uvodi se pričuvna instanca ni automatsko prebacivanje. |
-| Vanjske kartografske usluge nisu dostupne. | Prikaz karte može prestati raditi iako su pohranjene prijave i dalje dostupne. | Karta se ne može prikazati, ali pohranjene prijave ostaju dostupne. | Aplikacija prikazuje poruku o nedostupnosti karte i omogućuje pregled prijava u tekstualnom obliku. |
+| Aplikacija se izvodi na jednom poslužitelju. | Kvar poslužitelja zaustavlja sve funkcionalnosti odjednom. | Rizik je prihvaćen za opseg projekta kolegija; pričuvni sustav ni automatsko prebacivanje nisu uvedeni. |
+| Ovisnost o vanjskim uslugama (Google, S3, Nominatim). | Bez Googlea nema prijave. Bez S3 rute za datoteke vraćaju 503, a ostatak aplikacije radi. Bez Nominatima ne može se spremiti prilika s adresom. | Google prijava je zahtjev sustava. S3 je u konfiguraciji neobavezan, a adresa prilike nije obavezna. |
+| Ako pri poništenju (ADR-01) ne uspije ni brisanje prenesenih objekata s S3, objekti ostaju bez retka u bazi. | Neiskorišteni objekti zauzimaju prostor i ne vide se u aplikaciji. | Čišćenje objekata koje baza ne referencira nije napravljeno. |
+| Vremenski okidač ovisi o rasporedu izvan repozitorija (ADR-02). | Ako cron ne radi, prilike ostaju u stanju „Otvoreno za prijave” i nakon isteka roka. | Popis otvorenih prilika dodatno traži da je rok u budućnosti, a pri implementaciji prijava i one moraju provjeravati rok. |
+| Sesija se ne može opozvati prije isteka, osim blokiranjem računa. | Ukradeni kolačić vrijedi do isteka sesije. | Poslužitelj pri svakom zahtjevu provjerava postoji li korisnik i je li blokiran, a trajanje sesije administrator određuje u postavkama sustava. |
+| Shema baze nije u kodu aplikacije, nema alata za migracije, a SQL se piše ručno. | Pri promjeni sheme imena tablica i stupaca usklađuju se ručno, pa kod i baza mogu odstupati. | Shema se postavlja redom skripti u `db-sql`. |
+| Popisi prilika nemaju straničenje. | Uz veliki broj prilika dohvat može usporiti klijent. | Straničenje nije implementirano. |
+| Automatskim testovima pokriveni su samo prijava i registracija (unit i E2E) te početna stranica. | Promjene u prilikama i portfoliju mogu pokvariti ponašanje bez upozorenja. | Testovi za prilike i portfolio nisu još napisani. |
+| Poslužitelj ne provjerava odgovaraju li koordinate adresi (ADR-03). | Klijent koji zaobiđe sučelje može spremiti proizvoljne koordinate unutar dopuštenog raspona. | Raspon se provjerava u modelu i u bazi; koordinate služe samo za prikaz na karti. |
 
-**Primjer — CrisisMap, domenski rizik:** Čitatelji mogu neprovjerenu prijavu građanina zamijeniti za službeno upozorenje. Tim može u sučelju jasno razlikovati status provjere prijave i uputiti korisnike na službene izvore.
+**Poslovni ili domenski rizici**
 
-**Analiza primjera:** Prvi tehnički rizik prihvaća realistično ograničenje projekta kolegija; domenski se rizik odnosi na način na koji čitatelj tumači prijavu. Zabilježite ograničenje i realan odgovor koji pripadaju vašem projektu. Neostvarena obavezna funkcionalnost nije tehnički dug nego nedovršen opseg.
-
-</details>
-
----
-
-
->**Završna provjera:** Usporedite dijagrame komponenata, podataka, razreda, sekvencijski dijagram i dijagram stanja s implementiranim kodom, ponašanjem aplikacije i stvarnim razmještajem. Ažurirajte zastarjele opise oblikovanja i objasnite svaku važnu razliku koja ostaje; poveznice na odgovarajući kod ili ispitivanja korisne su kada odgovaraju na konkretno pitanje.
+| Rizik | Posljedica | Odgovor na rizik |
+| --- | --- | --- |
+| Korisnici objavljuju vlastiti sadržaj (djela, prilike), pa može biti neprikladan ili lažan. | Neprikladan ili lažan sadržaj ostaje javno vidljiv. | Djela i prilike mogu se ukloniti uz razlog (`uklonjeno_zbog`) i tada se više ne prikazuju. Sučelje administratora za uklanjanje još ne postoji (planirano). |
