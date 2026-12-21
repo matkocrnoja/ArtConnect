@@ -19,7 +19,7 @@ Prioriteti zahtjeva su Visok, Srednji i Nizak. Visok imaju zahtjevi bez kojih ne
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
 | --- | --- | --- | --- | --- |
 | F-NU-1 | Posjetitelji mogu pregledavati i pretraživati javna djela i profile umjetnika | Srednji | ArtConnect.pdf; Dogovor tima | Posjetitelj može pretraživati djela i umjetnike, a privatna djela mu nisu vidljiva. |
-| F-NU-2 | Posjetitelji mogu pregledavati, pretraživati i filtrirati aktivne prilike | Visok | ArtConnect.pdf | Posjetitelj može filtrirati prilike po području, lokaciji, roku i statusu. Prilike u pripremi nisu vidljive. |
+| F-NU-2 | Posjetitelji mogu pregledavati, pretraživati i filtrirati aktivne prilike | Visok | ArtConnect.pdf; Dogovor tima | Posjetitelj može filtrirati prilike po području, lokaciji, roku i statusu. Prilike u pripremi nisu vidljive. |
 | F-NU-3 | Posjetitelji mogu pregledavati završene prilike i njihove pobjednike | Nizak | ArtConnect.pdf; Dogovor tima | Završene prilike prikazuju se zasebno s popisom pobjednika. |
 
 #### F-UP: Umjetnik - profil i portfolio (UMJETNIK PORTFOLIO)
@@ -73,8 +73,8 @@ Prioriteti zahtjeva su Visok, Srednji i Nizak. Visok imaju zahtjevi bez kojih ne
 | ID | Opis | Prioritet | Izvor | Kriteriji prihvaćanja |
 | --- | --- | --- | --- | --- |
 | F-AD-1 | Administrator može upravljati šifrarnicima i postavkama sustava | Visok | ArtConnect.pdf | Administrator može dodavati, preimenovati i deaktivirati područja umjetnosti i vrste prilika te mijenjati osnovne postavke sustava. |
-| F-AD-2 | Administrator može upravljati korisnicima i sadržajem | Srednji | ArtConnect.pdf | Administrator može ovjeriti organizatora, blokirati i brisati korisnike te uklanjati neprimjeren sadržaj uz unos razloga. |
-| F-AD-3 | Administrator može pregledavati mjesečne izvještaje | Nizak | ArtConnect.pdf | Za odabrani mjesec administrator vidi broj registriranih umjetnika, objavljenih prilika i predanih prijava te ih može preuzeti kao CSV. |
+| F-AD-2 | Administrator može upravljati korisnicima i sadržajem | Srednji | ArtConnect.pdf; Dogovor tima | Administrator može ovjeriti organizatora, blokirati i brisati korisnike te uklanjati neprimjeren sadržaj uz unos razloga. |
+| F-AD-3 | Administrator može pregledavati mjesečne izvještaje | Nizak | ArtConnect.pdf; Dogovor tima | Za odabrani mjesec administrator vidi broj registriranih umjetnika, objavljenih prilika i predanih prijava te ih može preuzeti kao CSV. |
 
 
 ## 2.2 Nefunkcijski zahtjevi
