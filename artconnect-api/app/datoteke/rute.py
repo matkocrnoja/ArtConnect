@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.datoteke.pristup import (
     DatotekaZaPreuzimanje,
     provjeri_pristup_datoteci,
+    provjeri_pristup_datoteci_prijave,
     provjeri_pristup_datoteci_prilike,
     provjeri_vlasnistvo_djela,
 )
@@ -152,6 +153,25 @@ def dohvati_datoteku_prilike(
         media_type=objekt["ContentType"],
         #preglednik datoteku otvara odmah (inline), a sprema je pod izvornim nazivom
         # inline: PDF i slike otvaraju se u pregledniku - "filename*" podržava posebne znakove č ć š itd.
+        headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(datoteka.naziv)}"},
+    )
+
+# dohvacanje privitka prijave, isto kao dohvati_datoteku_prilike, a pristup se provjerava u datoteke/pristup.py
+@router.get("/prijave/{prilika_id}/{prijava_id}/{datoteka_id}")
+def dohvati_datoteku_prijave(
+    datoteka: DatotekaZaPreuzimanje = Depends(provjeri_pristup_datoteci_prijave),
+    s3=Depends(get_s3),
+    bucket: str = Depends(get_bucket),
+):
+    try:
+        objekt = s3.get_object(Bucket=bucket, Key=datoteka.kljuc)
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("NoSuchKey", "404"):
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "datoteka_ne_postoji")
+        raise
+    return StreamingResponse(
+        objekt["Body"].iter_chunks(),
+        media_type=objekt["ContentType"],
         headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(datoteka.naziv)}"},
     )
 

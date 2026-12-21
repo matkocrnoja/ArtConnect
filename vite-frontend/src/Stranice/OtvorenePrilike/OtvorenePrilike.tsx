@@ -32,6 +32,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getArtAreas, getOpenOpportunities, getOpportunityTypes } from "../../api/opportunities";
+import { getMojePrijave } from "../../api/prijave";
 import type { ArtArea, OpenOpportunity, OpportunityType } from "../../api/types";
 import GumbSObjasnjenjem from "../../Komponente/GumbSObjasnjenjem";
 import HeaderTabs from "../../Komponente/HeaderTabs/HeaderTabs";
@@ -73,16 +74,22 @@ interface KarticaPrilikeProps {
     nazivVrste: string;
     nazivPodrucja: string;
     uloga: string | null; // null = korisnik nije prijavljen
+    vecPrijavljen: boolean;
 }
 
-function KarticaPrilike({ prilika, nazivVrste, nazivPodrucja, uloga }: KarticaPrilikeProps) {
+function KarticaPrilike({ prilika, nazivVrste, nazivPodrucja, uloga, vecPrijavljen }: KarticaPrilikeProps) {
     const navigate = useNavigate();
 
     // gumb "Prijavi se" vide umjetnici i neprijavljeni, a organizatori ga ne vide
     const prikaziPrijavu = uloga === null || uloga === "umjetnik";
-    let razlogZaPrijavu = "Za prijavu na priliku potreban je račun umjetnika.";
+    let razlogZaPrijavu: string | null = "Za prijavu na priliku potreban je račun umjetnika.";
+    let tekstPrijave = "Prijavi se";
     if (uloga === "umjetnik") {
-        razlogZaPrijavu = "Prijave na prilike još nisu dostupne.";
+        razlogZaPrijavu = null;
+        if (vecPrijavljen) {
+            razlogZaPrijavu = "Već si se prijavio/la na ovu priliku.";
+            tekstPrijave = "Prijavljeno";
+        }
     }
 
     let dogadanje = formatirajDatum(prilika.pocetak_dogadanja);
@@ -145,8 +152,11 @@ function KarticaPrilike({ prilika, nazivVrste, nazivPodrucja, uloga }: KarticaPr
                         Pogledaj detalje
                     </Button>
                     {prikaziPrijavu && (
-                        <GumbSObjasnjenjem razlogOnemogucenja={razlogZaPrijavu} onClick={() => {}}>
-                            Prijavi se
+                        <GumbSObjasnjenjem
+                            razlogOnemogucenja={razlogZaPrijavu}
+                            onClick={() => navigate(`/prilike/${prilika.id}/prijava`)}
+                        >
+                            {tekstPrijave}
                         </GumbSObjasnjenjem>
                     )}
                 </Group>
@@ -177,6 +187,30 @@ export default function OtvorenePrilike() {
 
     // pretraga se šalje tek kad korisnik prestane tipkati, a ne nakon svakog slova
     const [odgodenaPretraga] = useDebouncedValue(pretraga, 400);
+
+    // id-evi prilika na koje se umjetnik već prijavio, da im gumb bude onemogućen
+    const [prijavljenePrilike, setPrijavljenePrilike] = useState<string[]>([]);
+
+    useEffect(() => {
+        if (uloga !== "umjetnik") {
+            return;
+        }
+
+        async function ucitajMojePrijave() {
+            try {
+                const prijave = await getMojePrijave();
+                const idevi: string[] = [];
+                for (const prijava of prijave) {
+                    idevi.push(prijava.prilika_id);
+                }
+                setPrijavljenePrilike(idevi);
+            } catch {
+                // bez popisa gumb ostaje dostupan, a backend svejedno odbija ponovnu prijavu
+            }
+        }
+
+        ucitajMojePrijave();
+    }, [uloga]);
 
     // vrste i područja za izbornike i nazive na karticama, dohvaćaju se samo jednom
     useEffect(() => {
@@ -266,6 +300,7 @@ export default function OtvorenePrilike() {
                         nazivVrste={nazivVrste(prilika.sifra_vrste)}
                         nazivPodrucja={nazivPodrucja(prilika.sifra_podrucja)}
                         uloga={uloga}
+                        vecPrijavljen={prijavljenePrilike.includes(prilika.id)}
                     />
                 ))}
             </SimpleGrid>
@@ -292,7 +327,10 @@ export default function OtvorenePrilike() {
                 <div>
                     <Title order={1}>Otvorene prilike</Title>
                     <Text c="dimmed" mt="xs">
-                        Natječaji, izložbe, rezidencije i druge umjetničke prilike otvorene za prijave.
+                        Natječaji, izložbe, rezidencije i druge umjetničke prilike otvorene za prijave.{" "}
+                        <Anchor component={Link} to="/zavrsene-prilike">
+                            Pogledaj završene prilike i pobjednike
+                        </Anchor>
                     </Text>
                 </div>
 

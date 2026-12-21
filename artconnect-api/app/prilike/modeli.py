@@ -68,6 +68,48 @@ class PrilikaKartica(BaseModel):
     adresa: str | None
 
 
+# umjetnik cija je prijava "prihvacena" na zavrsenoj prilici (/zavrsene i /{id}/pobjednici)
+class Pobjednik(BaseModel):
+    umjetnik_id: uuid.UUID
+    ime_prezime: str
+
+
+# prilika na stranici "Zavrsene prilike", s pobjednicima
+# ista polja kao PrilikaKartica bez prijave_do, jer rok vise nije bitan
+class ZavrsenaPrilika(BaseModel):
+    id: uuid.UUID
+    sifra_vrste: uuid.UUID
+    sifra_podrucja: uuid.UUID
+    naziv: str
+    naziv_organizacije: str
+    pocetak_dogadanja: datetime.datetime
+    zavrsetak_dogadanja: datetime.datetime | None
+    mjesto: str | None
+    adresa: str | None
+    pobjednici: list[Pobjednik]
+
+
+# statistike organizatora, samo brojevi bez podataka o umjetnicima (NF-06)
+# broj_pobjednika broji prijave "prihvacena", pa je 0 dok odabir nije zavrsen
+class StatistikaPrilike(BaseModel):
+    prilika_id: uuid.UUID
+    naziv: str
+    broj_prijava: int
+    broj_pobjednika: int
+
+
+# broj prijava na prilike organizatora, zbrojeno po podrucju djelovanja prilike
+class StatistikaPodrucja(BaseModel):
+    naziv_podrucja: str
+    broj_prijava: int
+
+
+# odgovor GET /prilike/statistike
+class Statistike(BaseModel):
+    po_prilikama: list[StatistikaPrilike]
+    po_podrucjima: list[StatistikaPodrucja]
+
+
 # podaci koje frontend salje kod /create i /update kao JSON u polju "data"
 # id, organizator_id, status i vremena izrade/objave ne salje frontend nego ih postavlja backend
 class PrilikaUnos(BaseModel):
