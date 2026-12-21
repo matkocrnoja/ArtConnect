@@ -35,13 +35,22 @@ Kratice članova tima:
 |  Ažuriranje, održavanje ER dijagrama i usklađivanje SQL-a u production bazi | LS | (kontinuirano, on call) |  |
 |  Specifikacija ER dijagrama u dokumentaciji | LS | 2.5h | [4-Arhitektura-i-oblikovanje/4.3.1](/docs/4-Arhitektura-i-oblikovanje.md#431-er-dijagram-i-model-podataka) |
 |  Izrada funkcionalnosti: Postavke (korisnika) | LS | 6h | |
-|  Izrada sučelja: Moj-portfolio | AD | 5.5h | |
-|  Izrada sučelja: Moje-prilike | MB | 5.5h+ (još nije gotovo) | |
+|  Izrada sučelja: Moj-portfolio | AD | 5.5h | [#9](https://github.com/matkocrnoja/ArtConnect/issues/9), [#14](https://github.com/matkocrnoja/ArtConnect/issues/14) (stranica s probnim podacima, PR #14) |
+|  Izrada sučelja: Moje-prilike | MB & MC | 5.5h+ (još nije gotovo) | [#10](https://github.com/matkocrnoja/ArtConnect/issues/10) (MC: uklanjanje probnih podataka) |
 |  Postavljanje S3 bucketa i test-bencha | MC | 2.5h | |
+|  Izrada backenda za portfolio (stvaranje i dohvat djela, profil umjetnika) | BJ | [upisati] | [#11](https://github.com/matkocrnoja/ArtConnect/issues/11), PR #13 |
 |  Izrada backenda za upload medija t.d. se podržava funkcionalnost portfolija i prilika | BJ & VC | 4+2h | |
 |  Izrada obrazaca uporabe | LK | 4.5h | [3-Obrasci-uporabe.md](/docs/3-Obrasci-uporabe.md) |
 |  Izrada reprezentativnog UML dijagram razreda | LK | 2.5h | [4-Arhitektura-i-oblikovanje](/docs/4-Arhitektura-i-oblikovanje.md) |
-
+|  Izrada backenda za prilike (stvaranje, uređivanje, brisanje, objava, početak odabira, privitci) | BJ & VC (SQL shema `db-sql/4_prilike.sql`: MC) | [upisati] | [#20](https://github.com/matkocrnoja/ArtConnect/issues/20), [#22](https://github.com/matkocrnoja/ArtConnect/issues/22) |
+|  Povezivanje javne stranice Otvorene prilike s podacima | MC | [upisati] | [#21](https://github.com/matkocrnoja/ArtConnect/issues/21) |
+|  Izrada izgleda stranice Sve prilike (prvi dio zadatka, bez dohvata podataka) | AD | [upisati] | [#21](https://github.com/matkocrnoja/ArtConnect/issues/21), PR #26 |
+|  Vremenski okidač za zatvaranje prijava po isteku roka (cron) | MC | [upisati] | [#18](https://github.com/matkocrnoja/ArtConnect/issues/18), [#27](https://github.com/matkocrnoja/ArtConnect/issues/27) |
+|  Reorganizacija backenda u module po područjima | MC | [upisati] | [#31](https://github.com/matkocrnoja/ArtConnect/issues/31) |
+|  E2E testovi za početnu stranicu, registraciju i prijavu (Playwright, uz mockani backend; Chromium, Firefox, WebKit) | LS (testovi), MC (postavljanje Playwrighta) | [upisati] | [#23](https://github.com/matkocrnoja/ArtConnect/issues/23), [#24](https://github.com/matkocrnoja/ArtConnect/issues/24), [#25](https://github.com/matkocrnoja/ArtConnect/issues/25), PR #28 |
+|  Unit testovi za prijavu i registraciju (auth): zajednička testna baza s poništavanjem promjena, Google zamijenjen lažnim funkcijama | LS | [upisati] | [#34](https://github.com/matkocrnoja/ArtConnect/issues/34), PR #37 |
+|  Ispravci dokumentacije (dok. 1, 2, 3) i dijagram komponenata (4.2) | LK | [upisati] | [#35](https://github.com/matkocrnoja/ArtConnect/issues/35), [#36](https://github.com/matkocrnoja/ArtConnect/issues/36) |
+|  Poglavlja 4.4 do 4.7: sekvencijski dijagram, dijagram stanja, ADR-ovi, zajednička pravila, rizici | LK | [upisati] | [#38](https://github.com/matkocrnoja/ArtConnect/issues/38) (4.4); [4-Arhitektura-i-oblikovanje](/docs/4-Arhitektura-i-oblikovanje.md) |
 
 ## A.4 Pregled promjena u repozitoriju
 
