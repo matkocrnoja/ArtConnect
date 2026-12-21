@@ -90,6 +90,12 @@ function razlogZaPocetakOdabira(prilika: Opportunity): string | null {
   }
 }
 
+function razlogZaPrijave(prilika: Opportunity): string | null {
+  return prilika.status === "priprema"
+    ? "Prilika još nije objavljena, pa nema prijava."
+    : null;
+}
+
 function formatirajDatum(datum: string): string {
   const vrijednost = new Date(datum);
 
@@ -114,11 +120,12 @@ export default function MojePrilike() {
   useEffect(() => {
     async function ucitajPodatke() {
       try {
-        const [dohvacenePrilike, dohvaceneVrste, dohvacenaPodrucja] = await Promise.all([
-          getMyOpportunities(),
-          getOpportunityTypes(),
-          getArtAreas()
-        ]);
+        const [dohvacenePrilike, dohvaceneVrste, dohvacenaPodrucja] =
+          await Promise.all([
+            getMyOpportunities(),
+            getOpportunityTypes(),
+            getArtAreas(),
+          ]);
 
         setPrilike(dohvacenePrilike);
         setVrste(dohvaceneVrste);
@@ -191,12 +198,16 @@ export default function MojePrilike() {
         try {
           const azurirana = await startSelection(prilika.id);
           setPrilike((trenutne) =>
-            trenutne.map((item) => (item.id === azurirana.id ? azurirana : item)),
+            trenutne.map((item) =>
+              item.id === azurirana.id ? azurirana : item,
+            ),
           );
           showSuccess("Odabir je započeo.");
         } catch (error) {
           showError(
-            error instanceof Error ? error.message : "Pokretanje odabira nije uspjelo.",
+            error instanceof Error
+              ? error.message
+              : "Pokretanje odabira nije uspjelo.",
           );
           // Status se možda promijenio u međuvremenu, pa se popis osvježava.
           await osvjeziPrilike();
@@ -224,9 +235,8 @@ export default function MojePrilike() {
 
   function nazivPodrucja(sifraPodrucja: string): string {
     return (
-      podrucja.find(
-        (podrucje) => podrucje.sifra_podrucja === sifraPodrucja,
-      )?.naziv_podrucja ?? "Nepoznato područje"
+      podrucja.find((podrucje) => podrucje.sifra_podrucja === sifraPodrucja)
+        ?.naziv_podrucja ?? "Nepoznato područje"
     );
   }
 
@@ -244,9 +254,17 @@ export default function MojePrilike() {
         <Group justify="space-between" align="center">
           <Title order={1}>Moje prilike</Title>
 
-          <Button onClick={() => navigate("/moje-prilike/nova")}>
-            Nova prilika
-          </Button>
+          <Group>
+            <Button
+              variant="light"
+              onClick={() => navigate("/moje-prilike/statistike")}
+            >
+              Statistika
+            </Button>
+            <Button onClick={() => navigate("/moje-prilike/nova")}>
+              Nova prilika
+            </Button>
+          </Group>
         </Group>
 
         {ucitavanje ? (
@@ -286,11 +304,20 @@ export default function MojePrilike() {
                 // ovisne o sadržaju ima fiksan broj redaka, a gumbi su na dnu (mt="auto").
                 <Card key={prilika.id} withBorder padding="lg" h="100%">
                   <Stack gap="sm" h="100%">
-                    <Group justify="space-between" align="flex-start" wrap="nowrap">
+                    <Group
+                      justify="space-between"
+                      align="flex-start"
+                      wrap="nowrap"
+                    >
                       <Badge color={status.color} style={{ flexShrink: 0 }}>
                         {status.label}
                       </Badge>
-                      <Text size="xs" c="dimmed" truncate="end" style={{ minWidth: 0 }}>
+                      <Text
+                        size="xs"
+                        c="dimmed"
+                        truncate="end"
+                        style={{ minWidth: 0 }}
+                      >
                         ID: {prilika.id}
                       </Text>
                     </Group>
@@ -341,7 +368,11 @@ export default function MojePrilike() {
                         : "/"}
                     </Text>
 
-                    <Text size="sm" lineClamp={1} title={lokacija(prilika) ?? undefined}>
+                    <Text
+                      size="sm"
+                      lineClamp={1}
+                      title={lokacija(prilika) ?? undefined}
+                    >
                       <strong>Lokacija:</strong> {lokacija(prilika) ?? "/"}
                     </Text>
 
@@ -369,6 +400,17 @@ export default function MojePrilike() {
                         Obriši
                       </GumbSObjasnjenjem>
                     </Group>
+
+                    <GumbSObjasnjenjem
+                      fullWidth
+                      variant="light"
+                      razlogOnemogucenja={razlogZaPrijave(prilika)}
+                      onClick={() =>
+                        navigate(`/moje-prilike/${prilika.id}/prijave`)
+                      }
+                    >
+                      Prijave ({prilika.broj_prijava})
+                    </GumbSObjasnjenjem>
 
                     <GumbSObjasnjenjem
                       fullWidth

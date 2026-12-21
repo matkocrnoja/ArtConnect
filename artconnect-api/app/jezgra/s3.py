@@ -46,3 +46,10 @@ def kljuc_datoteke_prilike(
     organizator_id: uuid.UUID, prilika_id: uuid.UUID, datoteka_id: uuid.UUID, mime_tip: str
 ) -> str:
     return f"prilike/{organizator_id}/{prilika_id}/{datoteka_id}{ekstenzija(mime_tip)}"
+
+
+# privitci prijava su u istom bucketu u mapi "prijave"
+def kljuc_datoteke_prijave(
+    prilika_id: uuid.UUID, prijava_id: uuid.UUID, datoteka_id: uuid.UUID, mime_tip: str
+) -> str:
+    return f"prijave/{prilika_id}/{prijava_id}/{datoteka_id}{ekstenzija(mime_tip)}"

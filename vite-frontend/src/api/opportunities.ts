@@ -5,6 +5,9 @@ import type {
   Opportunity,
   OpportunityInput,
   OpportunityType,
+  Pobjednik,
+  Statistike,
+  ZavrsenaPrilika,
 } from "./types";
 
 export class OpportunityApiError extends Error {
@@ -104,6 +107,24 @@ export async function getOpenOpportunities(
   return handleResponse<OpenOpportunity[]>(response);
 }
 
+// GET /prilike/zavrsene
+export async function getFinishedOpportunities(): Promise<ZavrsenaPrilika[]> {
+  const response = await req("/prilike/zavrsene");
+  return handleResponse<ZavrsenaPrilika[]>(response);
+}
+
+// GET /prilike/{id}/pobjednici
+export async function getWinners(id: string): Promise<Pobjednik[]> {
+  const response = await req(`/prilike/${encodeURIComponent(id)}/pobjednici`);
+  return handleResponse<Pobjednik[]>(response);
+}
+
+// GET /prilike/statistike (organizator)
+export async function getStatistics(): Promise<Statistike> {
+  const response = await req_priv("/prilike/statistike");
+  return handleResponse<Statistike>(response);
+}
+
 // GET /prilike/{id}
 // req_priv salje cookie sessiona da backend prepozna organizatora, jer priliku u pripremi vidi samo on
 // neprijavljeni i dalje vide javne prilike
@@ -185,6 +206,16 @@ export async function publishOpportunity(id: string): Promise<Opportunity> {
 export async function startSelection(id: string): Promise<Opportunity> {
   const response = await req_priv(
     `/prilike/zapocni-odabir/${encodeURIComponent(id)}`,
+    { method: "POST" },
+  );
+
+  return prilikaIzOdgovora(response);
+}
+
+// POST /prilike/zavrsi-odabir/{id}: u_procesu_odabira -> zavrseno
+export async function finishSelection(id: string): Promise<Opportunity> {
+  const response = await req_priv(
+    `/prilike/zavrsi-odabir/${encodeURIComponent(id)}`,
     { method: "POST" },
   );
 

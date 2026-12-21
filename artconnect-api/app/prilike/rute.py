@@ -19,7 +19,15 @@ from app.auth.ovisnosti import TrenutniKorisnik, get_optional_user, require_role
 from app.auth.sesija import Uloga
 from app.datoteke.rute import PostavkeMedia, dohvati_postavke_media
 from app.jezgra.baza import get_db
-from app.prilike.modeli import Prilika, PrilikaImaPrijave, PrilikaKartica, VrstaPrilike
+from app.prilike.modeli import (
+    Pobjednik,
+    Prilika,
+    PrilikaImaPrijave,
+    PrilikaKartica,
+    Statistike,
+    VrstaPrilike,
+    ZavrsenaPrilika,
+)
 from app.prilike.pomocne import (
     STATUSI_ZA_UREDIVANJE,
     broj_prijava,
@@ -38,7 +46,7 @@ router = APIRouter(prefix="/prilike", tags=["prilike"])
 
 
 # endpointi
-# rute s fiksnim putanjama (/vrste-prilika, /otvorene, /create, /update, /objavi, /zapocni-odabir) moraju biti iznad
+# rute s fiksnim putanjama (/vrste-prilika, /otvorene, /zavrsene, /statistike, /create, ...) moraju biti iznad
 # GET /{prilika_id}, inace bi FastAPI npr. "vrste-prilika" pokusao procitati kao id prilike
 
 # sve prilike prijavljenog organizatora za stranicu "Moje prilike", najnovije prve
@@ -107,6 +115,100 @@ def otvorene_prilike(
     upit += f" ORDER BY p.{poredaj} {smjer} NULLS LAST"
 
     return db.execute(text(upit), parametri).mappings().all()
+
+
+# zavrsene prilike s pobjednicima (stranica "Zavrsene prilike"), javno, najnovije prve
+@router.get("/zavrsene", response_model=list[ZavrsenaPrilika])
+def zavrsene_prilike(db: Session = Depends(get_db)):
+    prilike = db.execute(
+        text("""
+            SELECT p.id, p.sifra_vrste, p.sifra_podrucja, p.naziv, o.naziv_organizacije,
+                   p.pocetak_dogadanja, p.zavrsetak_dogadanja, p.mjesto, p.adresa
+            FROM prilike p
+            JOIN organizatori o ON o.id = p.organizator_id
+            WHERE p.status = 'zavrseno' AND p.uklonjeno_zbog IS NULL
+            ORDER BY p.pocetak_dogadanja DESC
+        """)
+    ).all()
+
+    # pobjednici svih zavrsenih prilika dohvacaju se jednim upitom pa se rasporede po prilikama
+    pobjednici = db.execute(
+        text("""
+            SELECT pr.prilika_id, u.id AS umjetnik_id, u.ime_prezime
+            FROM prijave pr
+            JOIN umjetnici u ON u.id = pr.umjetnik_id
+            JOIN prilike p ON p.id = pr.prilika_id
+            WHERE pr.status = 'prihvacena' AND p.status = 'zavrseno'
+            ORDER BY u.ime_prezime
+        """)
+    ).all()
+
+    # rjecnik prilika_id -> lista pobjednika; prilika bez pobjednika dobije praznu listu
+    pobjednici_po_prilici = {}
+    for pobjednik in pobjednici:
+        if pobjednik.prilika_id not in pobjednici_po_prilici:
+            pobjednici_po_prilici[pobjednik.prilika_id] = []
+        pobjednici_po_prilici[pobjednik.prilika_id].append({
+            "umjetnik_id": pobjednik.umjetnik_id,
+            "ime_prezime": pobjednik.ime_prezime,
+        })
+
+    rezultat = []
+    for prilika in prilike:
+        pobjednici_prilike = []
+        if prilika.id in pobjednici_po_prilici:
+            pobjednici_prilike = pobjednici_po_prilici[prilika.id]
+
+        rezultat.append({
+            "id": prilika.id,
+            "sifra_vrste": prilika.sifra_vrste,
+            "sifra_podrucja": prilika.sifra_podrucja,
+            "naziv": prilika.naziv,
+            "naziv_organizacije": prilika.naziv_organizacije,
+            "pocetak_dogadanja": prilika.pocetak_dogadanja,
+            "zavrsetak_dogadanja": prilika.zavrsetak_dogadanja,
+            "mjesto": prilika.mjesto,
+            "adresa": prilika.adresa,
+            "pobjednici": pobjednici_prilike,
+        })
+    return rezultat
+
+
+# statistike prijavljenog organizatora: broj prijava i pobjednika po prilici te broj prijava po podrucju
+# pobjednici su prijave sa statusom "prihvacena", dakle tek kad je odabir zavrsen
+@router.get("/statistike", response_model=Statistike)
+def statistike(
+    trenutni: TrenutniKorisnik = Depends(require_role(Uloga.organizator)),
+    db: Session = Depends(get_db),
+):
+    po_prilikama = db.execute(
+        text("""
+            SELECT pr.id AS prilika_id, pr.naziv,
+                   count(p.id) AS broj_prijava,
+                   sum(CASE WHEN p.status = 'prihvacena' THEN 1 ELSE 0 END) AS broj_pobjednika
+            FROM prilike pr
+            LEFT JOIN prijave p ON p.prilika_id = pr.id
+            WHERE pr.organizator_id = :organizator_id AND pr.uklonjeno_zbog IS NULL
+            GROUP BY pr.id, pr.naziv
+            ORDER BY pr.naziv
+        """),
+        {"organizator_id": trenutni.korisnik.id},
+    ).mappings().all()
+
+    po_podrucjima = db.execute(
+        text("""
+            SELECT pd.naziv_podrucja, count(p.id) AS broj_prijava
+            FROM prilike pr
+            JOIN podrucja_djelovanja pd ON pd.sifra_podrucja = pr.sifra_podrucja
+            LEFT JOIN prijave p ON p.prilika_id = pr.id
+            WHERE pr.organizator_id = :organizator_id AND pr.uklonjeno_zbog IS NULL
+            GROUP BY pd.naziv_podrucja
+            ORDER BY pd.naziv_podrucja
+        """),
+        {"organizator_id": trenutni.korisnik.id},
+    ).mappings().all()
+
+    return {"po_prilikama": po_prilikama, "po_podrucjima": po_podrucjima}
 
 
 # stvaranje nove prilike, zahtjev je multipart: "data" je JSON (PrilikaUnos), a "files" su privitci
@@ -270,6 +372,46 @@ def zapocni_odabir(
     return cijela_prilika(db, prilika.id)
 
 
+# zavrsetak odabira: u_procesu_odabira -> zavrseno
+# oznacene prijave postaju "prihvacena", a ostale "odbijena"; svaka neoznacena mora imati razlog odbijanja
+@router.post("/zavrsi-odabir/{prilika_id}", response_model=Prilika)
+def zavrsi_odabir(
+    prilika: Row = Depends(vlastita_prilika),
+    db: Session = Depends(get_db),
+):
+    if prilika.status != "u_procesu_odabira":
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            "Odabir se može završiti samo dok je prilika u procesu odabira.")
+
+    # da organizator dobije broj takvih prijava umjesto greske baze
+    bez_razloga = db.execute(
+        text("""
+            SELECT count(*) FROM prijave
+            WHERE prilika_id = :id
+              AND oznacena_kao_pobjednik = false
+              AND (razlog_odbijanja IS NULL OR btrim(razlog_odbijanja) = '')
+        """),
+        {"id": prilika.id},
+    ).scalar_one()
+    if bez_razloga > 0:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            f"Broj prijava bez razloga odbijanja: {bez_razloga}. "
+                            "Upiši im razlog ili ih označi kao pobjednike.")
+
+    # sve promjene idu u jednom commitu, pa se promijeni ili sve ili nista
+    db.execute(
+        text("UPDATE prijave SET status = 'prihvacena' WHERE prilika_id = :id AND oznacena_kao_pobjednik = true"),
+        {"id": prilika.id},
+    )
+    db.execute(
+        text("UPDATE prijave SET status = 'odbijena' WHERE prilika_id = :id AND oznacena_kao_pobjednik = false"),
+        {"id": prilika.id},
+    )
+    db.execute(text("UPDATE prilike SET status = 'zavrseno' WHERE id = :id"), {"id": prilika.id})
+    db.commit()
+    return cijela_prilika(db, prilika.id)
+
+
 # detalji prilike (stranica prilike i "Uredi"), javno uz iznimke:
 # priliku koju je moderator uklonio ne vidi nitko, a priliku u pripremi vidi samo njezin organizator
 # ostala pravila vidljivosti po statusu rjesavaju se u zasebnom issueu
@@ -296,3 +438,22 @@ def dohvati_priliku(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Prilika nije pronađena.")
 
     return u_priliku(db, prilika, dohvati_datoteke(db, prilika.id))
+
+
+# pobjednici zavrsene prilike (javno), za prilike koje nisu zavrsene vraca se prazna lista
+@router.get("/{prilika_id}/pobjednici", response_model=list[Pobjednik])
+def pobjednici_prilike(prilika_id: uuid.UUID, db: Session = Depends(get_db)):
+    return db.execute(
+        text("""
+            SELECT u.id AS umjetnik_id, u.ime_prezime
+            FROM prijave pr
+            JOIN umjetnici u ON u.id = pr.umjetnik_id
+            JOIN prilike p ON p.id = pr.prilika_id
+            WHERE pr.prilika_id = :prilika_id
+              AND pr.status = 'prihvacena'
+              AND p.status = 'zavrseno'
+              AND p.uklonjeno_zbog IS NULL
+            ORDER BY u.ime_prezime
+        """),
+        {"prilika_id": prilika_id},
+    ).mappings().all()

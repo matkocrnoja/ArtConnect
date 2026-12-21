@@ -109,6 +109,132 @@ export type OpenOpportunity = {
   adresa: string | null;
 };
 
+// Prilika na stranici "Završene prilike" (GET /prilike/zavrsene)
+export type Pobjednik = {
+  umjetnik_id: string;
+  ime_prezime: string;
+};
+
+export type ZavrsenaPrilika = {
+  id: string;
+  sifra_vrste: string;
+  sifra_podrucja: string;
+  naziv: string;
+  naziv_organizacije: string;
+  pocetak_dogadanja: string;
+  zavrsetak_dogadanja: string | null;
+  mjesto: string | null;
+  adresa: string | null;
+  pobjednici: Pobjednik[];
+};
+
+// GET /prilike/statistike
+export type StatistikaPrilike = {
+  prilika_id: string;
+  naziv: string;
+  broj_prijava: number;
+  broj_pobjednika: number;
+};
+
+export type StatistikaPodrucja = {
+  naziv_podrucja: string;
+  broj_prijava: number;
+};
+
+export type Statistike = {
+  po_prilikama: StatistikaPrilike[];
+  po_podrucjima: StatistikaPodrucja[];
+};
+
+// Tipovi prijava prate db-sql/5_prijave.sql
+
+// ENUM status_prijave
+export type StatusPrijave =
+  | "predana"
+  | "u_pregledu"
+  | "potrebna_dopuna"
+  | "prihvacena"
+  | "odbijena";
+
+export type DatotekaDjelaUPrijavi = {
+  id: string;
+  mime_tip: string;
+  url: string;
+};
+
+export type DjeloUPrijavi = {
+  id: string;
+  naziv: string;
+  javno: boolean;
+  datoteke: DatotekaDjelaUPrijavi[];
+};
+
+export type DatotekaPrijave = {
+  id: string;
+  naziv_datoteke: string;
+  mime_tip: string;
+  url: string;
+};
+
+export type ZahtjevZaDopunu = {
+  poruka: string;
+  trenutak_zahtjeva: string;
+  trenutak_dopune: string | null; // null dok umjetnik ne pošalje dopunu
+};
+
+// GET /prijave/{id}
+export type PrijavaDetalji = {
+  id: string;
+  prilika_id: string;
+  naziv_prilike: string;
+  status_prilike: OpportunityStatus;
+  umjetnik_id: string;
+  ime_prezime: string;
+  status: StatusPrijave;
+  poruka: string | null;
+  trenutak_prijave: string;
+  oznacena_kao_pobjednik: boolean; // umjetnik uvijek dobiva false
+  razlog_odbijanja: string | null;
+  djela: DjeloUPrijavi[];
+  datoteke: DatotekaPrijave[];
+  zahtjevi_za_dopunu: ZahtjevZaDopunu[];
+};
+
+// GET /prijave/moje
+export type MojaPrijava = {
+  id: string;
+  prilika_id: string;
+  naziv_prilike: string;
+  status_prilike: OpportunityStatus;
+  prijave_do: string;
+  status: StatusPrijave;
+  trenutak_prijave: string;
+  razlog_odbijanja: string | null;
+  poruka_dopune: string | null; // poruka organizatora dok dopuna nije poslana
+};
+
+// GET /prijave/prilika/{prilika_id}
+export type PrijavaUPopisu = {
+  id: string;
+  umjetnik_id: string;
+  ime_prezime: string;
+  trenutak_prijave: string;
+  status: StatusPrijave;
+  oznacena_kao_pobjednik: boolean;
+  razlog_odbijanja: string | null;
+};
+
+// GET /prijave/sudjelovanja
+export type Sudjelovanje = {
+  id: string;
+  prilika_id: string;
+  naziv_prilike: string;
+  naziv_organizacije: string;
+  pocetak_dogadanja: string;
+  skriveno: boolean;
+  istaknuto: boolean;
+};
+
 // Stupci prilike koje organizator unosi. id, organizator_id, status i trenutci
 // postavlja backend.
 export type OpportunityInput = Pick<
@@ -162,4 +288,3 @@ export type ArtworkInput = {
   description: string | null;
   isPublic: boolean;
 };
-
